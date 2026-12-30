@@ -1,0 +1,99 @@
+2026-02-04 05:25:25,236 - INFO - Creating container for fluent__fluentd-3917...
+2026-02-04 05:25:31,387 - INFO - Container for fluent__fluentd-3917 created: 46c863bef6882bccf3f76e52e03adf48634f99e48398f9a2b86edcf98f3af847
+2026-02-04 05:25:34,735 - INFO - Container for fluent__fluentd-3917 started: 46c863bef6882bccf3f76e52e03adf48634f99e48398f9a2b86edcf98f3af847
+2026-02-04 05:25:34,735 - INFO - Intermediate patch for fluent__fluentd-3917 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fluent__fluentd-3917/patch.diff, now applying to container...
+2026-02-04 05:25:35,838 - INFO - >>>>> Applied Patch:
+Checking patch lib/fluent/config/yaml_parser/loader.rb...
+Applied patch lib/fluent/config/yaml_parser/loader.rb cleanly.
+
+2026-02-04 05:25:36,536 - INFO - Git diff before:
+diff --git a/lib/fluent/config/yaml_parser/loader.rb b/lib/fluent/config/yaml_parser/loader.rb
+index 22f32885..2dcb5b28 100644
+--- a/lib/fluent/config/yaml_parser/loader.rb
++++ b/lib/fluent/config/yaml_parser/loader.rb
+@@ -44,7 +44,7 @@ module Fluent
+           visitor = Visitor.new(scanner, class_loader)
+ 
+           visitor._register_domain(INCLUDE_TAG) do |_, val|
+-            load(path.parent.join(val))
++            load_include(path, val)
+           end
+ 
+           visitor._register_domain(FLUENT_JSON_TAG) do |_, val|
+@@ -60,6 +60,26 @@ module Fluent
+           end
+         end
+ 
++        private
++
++        def load_include(parent_path, val)
++          pattern = parent_path.parent.join(val)
++          files = Dir.glob(pattern).sort
++
++          if files.empty?
++            # No files matched, raise error similar to original behavior
++            raise Errno::ENOENT, "No such file or directory - #{pattern}"
++          end
++
++          if files.size == 1
++            # Single file, behave as before
++            load(Pathname.new(files.first))
++          else
++            # Multiple files, load each and flatten results
++            files.map { |file| load(Pathname.new(file)) }.flatten
++          end
++        end
++
+         class Visitor < Psych::Visitors::ToRuby
+           def initialize(scanner, class_loader)
+             super(scanner, class_loader)
+2026-02-04 05:25:36,537 - INFO - Eval script for fluent__fluentd-3917 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fluent__fluentd-3917/eval.sh; copying to container...
+2026-02-04 05:25:40,785 - INFO - Test runtime: 4.12 seconds
+2026-02-04 05:25:40,786 - INFO - Test output for fluent__fluentd-3917 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fluent__fluentd-3917/test_output.txt
+2026-02-04 05:25:40,831 - INFO - Git diff after:
+diff --git a/lib/fluent/config/yaml_parser/loader.rb b/lib/fluent/config/yaml_parser/loader.rb
+index 22f32885..2dcb5b28 100644
+--- a/lib/fluent/config/yaml_parser/loader.rb
++++ b/lib/fluent/config/yaml_parser/loader.rb
+@@ -44,7 +44,7 @@ module Fluent
+           visitor = Visitor.new(scanner, class_loader)
+ 
+           visitor._register_domain(INCLUDE_TAG) do |_, val|
+-            load(path.parent.join(val))
++            load_include(path, val)
+           end
+ 
+           visitor._register_domain(FLUENT_JSON_TAG) do |_, val|
+@@ -60,6 +60,26 @@ module Fluent
+           end
+         end
+ 
++        private
++
++        def load_include(parent_path, val)
++          pattern = parent_path.parent.join(val)
++          files = Dir.glob(pattern).sort
++
++          if files.empty?
++            # No files matched, raise error similar to original behavior
++            raise Errno::ENOENT, "No such file or directory - #{pattern}"
++          end
++
++          if files.size == 1
++            # Single file, behave as before
++            load(Pathname.new(files.first))
++          else
++            # Multiple files, load each and flatten results
++            files.map { |file| load(Pathname.new(file)) }.flatten
++          end
++        end
++
+         class Visitor < Psych::Visitors::ToRuby
+           def initialize(scanner, class_loader)
+             super(scanner, class_loader)
+2026-02-04 05:25:40,831 - INFO - Grading answer for fluent__fluentd-3917...
+2026-02-04 05:25:40,831 - INFO - report: {'fluent__fluentd-3917': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_included_glob'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_check_not_fetchd', 'test_inline', 'read config', 'read config with additional_config', 'read config with encoding', 'test_included'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for fluent__fluentd-3917: resolved: True
+2026-02-04 05:25:40,832 - INFO - Attempting to stop container sweb.eval.fluent__fluentd-3917.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:57,131 - INFO - Attempting to remove container sweb.eval.fluent__fluentd-3917.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:57,343 - INFO - Container sweb.eval.fluent__fluentd-3917.mini-v2-final-claude-4-5-opus removed.

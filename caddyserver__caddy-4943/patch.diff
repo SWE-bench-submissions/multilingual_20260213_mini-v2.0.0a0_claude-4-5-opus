@@ -1,0 +1,70 @@
+diff --git a/modules/logging/filters.go b/modules/logging/filters.go
+index aa96e5ef..e4f452e0 100644
+--- a/modules/logging/filters.go
++++ b/modules/logging/filters.go
+@@ -22,6 +22,7 @@ import (
+ 	"net/http"
+ 	"net/url"
+ 	"regexp"
++	"reflect"
+ 	"strconv"
+ 
+ 	"github.com/caddyserver/caddy/v2"
+@@ -455,8 +456,9 @@ func (m *CookieFilter) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
+ }
+ 
+ // Filter filters the input field.
+-func (m CookieFilter) Filter(in zapcore.Field) zapcore.Field {
+-	originRequest := http.Request{Header: http.Header{"Cookie": []string{in.String}}}
++// filterCookie filters a single cookie string value and returns the filtered result.
++func (m CookieFilter) filterCookie(s string) string {
++	originRequest := http.Request{Header: http.Header{"Cookie": []string{s}}}
+ 	cookies := originRequest.Cookies()
+ 	transformedRequest := http.Request{Header: make(http.Header)}
+ 
+@@ -486,11 +488,44 @@ OUTER:
+ 		transformedRequest.AddCookie(c)
+ 	}
+ 
+-	in.String = transformedRequest.Header.Get("Cookie")
++	return transformedRequest.Header.Get("Cookie")
++}
++
++// Filter filters the input field.
++func (m CookieFilter) Filter(in zapcore.Field) zapcore.Field {
++	// Support for filtering arrays of strings, such as the Cookie header value
++	// which is logged as an array (e.g., from LoggableHTTPHeader).
++	if in.Type == zapcore.ArrayMarshalerType {
++		val := reflect.ValueOf(in.Interface)
++		if val.Kind() == reflect.Slice && val.Type().Elem().Kind() == reflect.String {
++			// Extract string values from the slice and filter each one
++			filtered := make([]string, 0, val.Len())
++			for i := 0; i < val.Len(); i++ {
++				filtered = append(filtered, m.filterCookie(val.Index(i).String()))
++			}
++			in.Interface = cookieFilteredArrayMarshaler(filtered)
++		}
++		return in
++	}
++
++	// Handle string type directly (for backwards compatibility and tests)
++	in.String = m.filterCookie(in.String)
+ 
+ 	return in
+ }
+ 
++// cookieFilteredArrayMarshaler is a slice of strings that implements
++// zapcore.ArrayMarshaler, used to wrap the filtered cookie values.
++type cookieFilteredArrayMarshaler []string
++
++// MarshalLogArray implements zapcore.ArrayMarshaler.
++func (c cookieFilteredArrayMarshaler) MarshalLogArray(enc zapcore.ArrayEncoder) error {
++	for _, s := range c {
++		enc.AppendString(s)
++	}
++	return nil
++}
++
+ // RegexpFilter is a Caddy log field filter that
+ // replaces the field matching the provided regexp with the indicated string.
+ type RegexpFilter struct {

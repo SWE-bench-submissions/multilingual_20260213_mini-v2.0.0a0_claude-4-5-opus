@@ -1,0 +1,44 @@
+diff --git a/src/core/lombok/eclipse/handlers/HandleSuperBuilder.java b/src/core/lombok/eclipse/handlers/HandleSuperBuilder.java
+index 0d327d5f..71ac5885 100644
+--- a/src/core/lombok/eclipse/handlers/HandleSuperBuilder.java
++++ b/src/core/lombok/eclipse/handlers/HandleSuperBuilder.java
+@@ -1096,7 +1096,14 @@ public class HandleSuperBuilder extends EclipseAnnotationHandler<SuperBuilder> {
+ 		// 2. Add class name.
+ 		usedNames.add(String.valueOf(td.name));
+ 		
+-		// 3. Add used type names.
++		// 3. Add superclass name.
++		if (td.superclass != null) {
++			char[][] typeName = td.superclass.getTypeName();
++			if (typeName.length >= 1)
++				usedNames.add(String.valueOf(typeName[typeName.length - 1]));
++		}
++		
++		// 4. Add used type names.
+ 		if (td.fields != null) {
+ 			for (FieldDeclaration field : td.fields) {
+ 				if (field instanceof Initializer) continue; 
+diff --git a/src/core/lombok/javac/handlers/HandleSuperBuilder.java b/src/core/lombok/javac/handlers/HandleSuperBuilder.java
+index 7418ac87..63c04009 100644
+--- a/src/core/lombok/javac/handlers/HandleSuperBuilder.java
++++ b/src/core/lombok/javac/handlers/HandleSuperBuilder.java
+@@ -1042,7 +1042,18 @@ public class HandleSuperBuilder extends JavacAnnotationHandler<SuperBuilder> {
+ 		// 2. Add class name.
+ 		usedNames.add(td.name.toString());
+ 		
+-		// 3. Add used type names.
++		// 3. Add superclass name.
++		JCTree extendsClause = Javac.getExtendsClause(td);
++		if (extendsClause instanceof JCTypeApply) {
++			extendsClause = ((JCTypeApply) extendsClause).clazz;
++		}
++		if (extendsClause instanceof JCFieldAccess) {
++			usedNames.add(((JCFieldAccess) extendsClause).getIdentifier().toString());
++		} else if (extendsClause instanceof JCIdent) {
++			usedNames.add(((JCIdent) extendsClause).getName().toString());
++		}
++		
++		// 4. Add used type names.
+ 		for (JCTree member : td.getMembers()) {
+ 			if (member.getKind() == com.sun.source.tree.Tree.Kind.VARIABLE && member instanceof JCVariableDecl) {
+ 				JCTree type = ((JCVariableDecl)member).getType();

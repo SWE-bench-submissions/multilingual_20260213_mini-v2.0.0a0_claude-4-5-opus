@@ -1,0 +1,97 @@
+2026-02-04 05:24:40,461 - INFO - Creating container for faker-ruby__faker-2705...
+2026-02-04 05:24:48,536 - INFO - Container for faker-ruby__faker-2705 created: 71947f926d09d6eae56b353d34ea53e820bb6294c2258bc38a49b7f55d5cbec5
+2026-02-04 05:24:52,828 - INFO - Container for faker-ruby__faker-2705 started: 71947f926d09d6eae56b353d34ea53e820bb6294c2258bc38a49b7f55d5cbec5
+2026-02-04 05:24:52,829 - INFO - Intermediate patch for faker-ruby__faker-2705 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/faker-ruby__faker-2705/patch.diff, now applying to container...
+2026-02-04 05:24:54,836 - INFO - >>>>> Applied Patch:
+Checking patch lib/faker/default/internet.rb...
+Applied patch lib/faker/default/internet.rb cleanly.
+
+2026-02-04 05:24:55,558 - INFO - Git diff before:
+diff --git a/lib/faker/default/internet.rb b/lib/faker/default/internet.rb
+index 275a1070..e4e9bc13 100644
+--- a/lib/faker/default/internet.rb
++++ b/lib/faker/default/internet.rb
+@@ -169,24 +169,30 @@ module Faker
+         password = []
+         character_bag = []
+ 
++        digits = ('0'..'9').to_a
++        character_bag += digits
++
+         # use lower_chars by default and add upper_chars if mix_case
+         lower_chars = ('a'..'z').to_a
+-        password << lower_chars[rand(lower_chars.count - 1)]
++        password << sample(lower_chars)
+         character_bag += lower_chars
+ 
+         if character_types.include?(:mix_case)
+           upper_chars = ('A'..'Z').to_a
+-          password << upper_chars[rand(upper_chars.count - 1)]
++          password << sample(upper_chars)
+           character_bag += upper_chars
+         end
+ 
+         if character_types.include?(:special_characters)
+           special_chars = %w[! @ # $ % ^ & *]
+-          password << special_chars[rand(special_chars.count - 1)]
++          password << sample(special_chars)
+           character_bag += special_chars
+         end
+ 
+-        password << character_bag[rand(character_bag.count - 1)] while password.length < target_length
++        # Add a digit if there's room to ensure numbers are included
++        password << sample(digits) if password.length < target_length
++
++        password << sample(character_bag) while password.length < target_length
+ 
+         shuffle(password).join
+       end
+2026-02-04 05:24:55,558 - INFO - Eval script for faker-ruby__faker-2705 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/faker-ruby__faker-2705/eval.sh; copying to container...
+2026-02-04 05:25:02,284 - INFO - Test runtime: 6.68 seconds
+2026-02-04 05:25:02,284 - INFO - Test output for faker-ruby__faker-2705 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/faker-ruby__faker-2705/test_output.txt
+2026-02-04 05:25:02,329 - INFO - Git diff after:
+diff --git a/lib/faker/default/internet.rb b/lib/faker/default/internet.rb
+index 275a1070..e4e9bc13 100644
+--- a/lib/faker/default/internet.rb
++++ b/lib/faker/default/internet.rb
+@@ -169,24 +169,30 @@ module Faker
+         password = []
+         character_bag = []
+ 
++        digits = ('0'..'9').to_a
++        character_bag += digits
++
+         # use lower_chars by default and add upper_chars if mix_case
+         lower_chars = ('a'..'z').to_a
+-        password << lower_chars[rand(lower_chars.count - 1)]
++        password << sample(lower_chars)
+         character_bag += lower_chars
+ 
+         if character_types.include?(:mix_case)
+           upper_chars = ('A'..'Z').to_a
+-          password << upper_chars[rand(upper_chars.count - 1)]
++          password << sample(upper_chars)
+           character_bag += upper_chars
+         end
+ 
+         if character_types.include?(:special_characters)
+           special_chars = %w[! @ # $ % ^ & *]
+-          password << special_chars[rand(special_chars.count - 1)]
++          password << sample(special_chars)
+           character_bag += special_chars
+         end
+ 
+-        password << character_bag[rand(character_bag.count - 1)] while password.length < target_length
++        # Add a digit if there's room to ensure numbers are included
++        password << sample(digits) if password.length < target_length
++
++        password << sample(character_bag) while password.length < target_length
+ 
+         shuffle(password).join
+       end
+2026-02-04 05:25:02,329 - INFO - Grading answer for faker-ruby__faker-2705...
+2026-02-04 05:25:02,329 - INFO - report: {'faker-ruby__faker-2705': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_password'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_deterministic_password_with_compatible_min_length_and_requirements', 'test_password_could_achieve_max_length', 'test_password_max_with_integer_arg', 'test_password_with_compatible_min_length_and_requirements', 'test_password_with_integer_arg', 'test_password_with_invalid_min_length_for_mix_case_and_special_characters', 'test_password_with_max_length_less_than_min_length', 'test_password_with_min_length_and_max_length', 'test_password_with_min_length_eq_1_without_mix_case', 'test_password_with_mixed_case', 'test_password_with_special_chars', 'test_password_with_special_chars_and_mixed_case', 'test_password_with_special_chars_and_mixed_case_on_3chars_password', 'test_password_without_mixed_case', 'test_password_without_special_chars'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for faker-ruby__faker-2705: resolved: True
+2026-02-04 05:25:02,329 - INFO - Attempting to stop container sweb.eval.faker-ruby__faker-2705.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:19,922 - INFO - Attempting to remove container sweb.eval.faker-ruby__faker-2705.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:23,338 - INFO - Container sweb.eval.faker-ruby__faker-2705.mini-v2-final-claude-4-5-opus removed.

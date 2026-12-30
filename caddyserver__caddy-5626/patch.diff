@@ -1,0 +1,46 @@
+diff --git a/caddyconfig/caddyfile/dispenser.go b/caddyconfig/caddyfile/dispenser.go
+index 580de4a9..e1d768a6 100644
+--- a/caddyconfig/caddyfile/dispenser.go
++++ b/caddyconfig/caddyfile/dispenser.go
+@@ -454,6 +454,8 @@ func (d *Dispenser) DeleteN(amount int) []Token {
+ // isNewLine determines whether the current token is on a different
+ // line (higher line number) than the previous token. It handles imported
+ // tokens correctly. If there isn't a previous token, it returns true.
++// Note: tokens from different import chains are always considered to be
++// on different lines.
+ func (d *Dispenser) isNewLine() bool {
+ 	if d.cursor < 1 {
+ 		return true
+@@ -471,6 +473,11 @@ func (d *Dispenser) isNewLine() bool {
+ 		return true
+ 	}
+ 
++	// If the tokens have different import chains, consider them on different lines
++	if len(prev.imports) != len(curr.imports) {
++		return true
++	}
++
+ 	// If the previous token (incl line breaks) ends
+ 	// on a line earlier than the current token,
+ 	// then the current token is on a new line
+@@ -480,6 +487,8 @@ func (d *Dispenser) isNewLine() bool {
+ // isNextOnNewLine determines whether the current token is on a different
+ // line (higher line number) than the next token. It handles imported
+ // tokens correctly. If there isn't a next token, it returns true.
++// Note: tokens from different import chains are always considered to be
++// on different lines.
+ func (d *Dispenser) isNextOnNewLine() bool {
+ 	if d.cursor < 0 {
+ 		return false
+@@ -497,6 +506,11 @@ func (d *Dispenser) isNextOnNewLine() bool {
+ 		return true
+ 	}
+ 
++	// If the tokens have different import chains, consider them on different lines
++	if len(curr.imports) != len(next.imports) {
++		return true
++	}
++
+ 	// If the current token (incl line breaks) ends
+ 	// on a line earlier than the next token,
+ 	// then the next token is on a new line

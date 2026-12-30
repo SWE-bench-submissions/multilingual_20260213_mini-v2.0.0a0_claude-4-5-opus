@@ -1,0 +1,15 @@
+diff --git a/src/diff/props.js b/src/diff/props.js
+index 5221f843..544efaa7 100644
+--- a/src/diff/props.js
++++ b/src/diff/props.js
+@@ -113,6 +113,10 @@ export function setProperty(dom, name, value, oldValue, isSvg) {
+ 		name !== 'size' &&
+ 		name !== 'download' &&
+ 		name !== 'href' &&
++		// `contentEditable` is an enumerated attribute that only accepts values
++		// 'true', 'false', 'plaintext-only', or 'inherit'. Setting to empty string
++		// throws an error, so we must fall through to the attribute setter for null/undefined
++		!(name === 'contentEditable' && value == null) &&
+ 		!isSvg &&
+ 		name in dom
+ 	) {

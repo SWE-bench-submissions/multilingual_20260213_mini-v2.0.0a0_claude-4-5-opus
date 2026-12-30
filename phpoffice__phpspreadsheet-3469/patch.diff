@@ -1,0 +1,22 @@
+diff --git a/src/PhpSpreadsheet/Style/Style.php b/src/PhpSpreadsheet/Style/Style.php
+index be70639eb..fb26ea417 100644
+--- a/src/PhpSpreadsheet/Style/Style.php
++++ b/src/PhpSpreadsheet/Style/Style.php
+@@ -2,6 +2,7 @@
+ 
+ namespace PhpOffice\PhpSpreadsheet\Style;
+ 
++use PhpOffice\PhpSpreadsheet\Calculation\Functions;
+ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+ use PhpOffice\PhpSpreadsheet\Spreadsheet;
+ 
+@@ -203,6 +204,9 @@ class Style extends Supervisor
+         if ($this->isSupervisor) {
+             $pRange = $this->getSelectedCells();
+ 
++            // Strip any worksheet reference from the selected cells
++            $pRange = Functions::trimSheetFromCellReference($pRange);
++
+             // Uppercase coordinate
+             $pRange = strtoupper($pRange);
+ 

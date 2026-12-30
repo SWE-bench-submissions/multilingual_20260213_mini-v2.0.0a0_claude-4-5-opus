@@ -1,0 +1,23 @@
+diff --git a/caddyconfig/caddyfile/lexer.go b/caddyconfig/caddyfile/lexer.go
+index ba8b8798..f92ae049 100644
+--- a/caddyconfig/caddyfile/lexer.go
++++ b/caddyconfig/caddyfile/lexer.go
+@@ -284,8 +284,16 @@ func (l *lexer) next() (bool, error) {
+ // and processes the text to strip leading whitespace, returning the final
+ // value without the leading whitespace.
+ func (l *lexer) finalizeHeredoc(val []rune, marker string) ([]rune, error) {
+-	// find the last newline of the heredoc, which is where the contents end
+-	lastNewline := strings.LastIndex(string(val), "\n")
++	// find the last newline of the heredoc, which is where the contents end.
++	// We search from the end, looking for the newline rune in the rune slice,
++	// since the lastNewline index is later used to index val as a []rune.
++	lastNewline := -1
++	for i := len(val) - 1; i >= 0; i-- {
++		if val[i] == '\n' {
++			lastNewline = i
++			break
++		}
++	}
+ 
+ 	// collapse the content, then split into separate lines
+ 	lines := strings.Split(string(val[:lastNewline+1]), "\n")

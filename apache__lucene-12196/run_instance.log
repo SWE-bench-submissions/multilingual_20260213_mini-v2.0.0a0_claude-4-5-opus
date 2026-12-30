@@ -1,0 +1,167 @@
+2026-02-04 05:03:31,003 - INFO - Creating container for apache__lucene-12196...
+2026-02-04 05:03:33,774 - INFO - Container for apache__lucene-12196 created: 8c7fdb6ad71ccc6747fd24d8a94ef8bda8d4cb860be4549c024b400596204d49
+2026-02-04 05:03:34,684 - INFO - Container for apache__lucene-12196 started: 8c7fdb6ad71ccc6747fd24d8a94ef8bda8d4cb860be4549c024b400596204d49
+2026-02-04 05:03:34,684 - INFO - Intermediate patch for apache__lucene-12196 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__lucene-12196/patch.diff, now applying to container...
+2026-02-04 05:03:35,359 - INFO - >>>>> Applied Patch:
+Checking patch lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java...
+Applied patch lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java cleanly.
+
+2026-02-04 05:03:36,770 - INFO - Git diff before:
+diff --git a/gradle/testing/defaults-tests.gradle b/gradle/testing/defaults-tests.gradle
+index 9f50cda8ca7..84817ae1107 100644
+--- a/gradle/testing/defaults-tests.gradle
++++ b/gradle/testing/defaults-tests.gradle
+@@ -162,15 +162,40 @@ allprojects {
+       reports.html.required = false
+ 
+       // Set up logging.
+-      testLogging {
+-        events TestLogEvent.FAILED
+-        exceptionFormat TestExceptionFormat.FULL
+-        showExceptions true
+-        showCauses true
+-        showStackTraces true
+-        stackTraceFilters.clear()
+-        showStandardStreams false
++testLogging {
++  showStandardStreams = true
++  // set options for log level LIFECYCLE
++  events TestLogEvent.FAILED,
++         TestLogEvent.PASSED,
++         TestLogEvent.SKIPPED,
++         TestLogEvent.STANDARD_OUT
++  exceptionFormat TestExceptionFormat.FULL
++  showExceptions true
++  showCauses true
++  showStackTraces true
++
++  // set options for log level DEBUG and INFO
++  debug {
++      events TestLogEvent.STARTED,
++             TestLogEvent.FAILED,
++             TestLogEvent.PASSED,
++             TestLogEvent.SKIPPED,
++             TestLogEvent.STANDARD_ERROR,
++             TestLogEvent.STANDARD_OUT
++      exceptionFormat TestExceptionFormat.FULL
++  }
++  info.events = debug.events
++  info.exceptionFormat = debug.exceptionFormat
++
++  afterSuite { desc, result ->
++      if (!desc.parent) { // will match the outermost suite
++          def output = "Results: ${result.resultType} (${result.testCount} tests, ${result.successfulTestCount} passed, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped)"
++          def startItem = '|  ', endItem = '  |'
++          def repeatLength = startItem.length() + output.length() + endItem.length()
++          println('\n' + ('-' * repeatLength) + '\n' + startItem + output + endItem + '\n' + ('-' * repeatLength))
+       }
++  }
++}
+ 
+       // Disable automatic test class detection, rely on class names only. This is needed for testing
+       // against JDKs where the bytecode is unparseable by Gradle, for example.
+diff --git a/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java b/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
+index a269901bb42..096e6358eb2 100644
+--- a/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
++++ b/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
+@@ -86,6 +86,8 @@ public class MultiFieldQueryParser extends QueryParser {
+       for (int i = 0; i < fields.length; i++) {
+         Query q = super.getFieldQuery(fields[i], queryText, true);
+         if (q != null) {
++          // Apply slop first, before boost wrapping
++          q = applySlop(q, slop);
+           // If the user passes a map of boosts
+           if (boosts != null) {
+             // Get the boost from the map and apply them
+@@ -94,7 +96,6 @@ public class MultiFieldQueryParser extends QueryParser {
+               q = new BoostQuery(q, boost.floatValue());
+             }
+           }
+-          q = applySlop(q, slop);
+           clauses.add(q);
+         }
+       }
+2026-02-04 05:03:36,770 - INFO - Eval script for apache__lucene-12196 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__lucene-12196/eval.sh; copying to container...
+2026-02-04 05:06:28,176 - INFO - Test runtime: 171.37 seconds
+2026-02-04 05:06:28,213 - INFO - Test output for apache__lucene-12196 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__lucene-12196/test_output.txt
+2026-02-04 05:06:28,266 - INFO - Git diff after:
+diff --git a/gradle/testing/defaults-tests.gradle b/gradle/testing/defaults-tests.gradle
+index 9f50cda8ca7..84817ae1107 100644
+--- a/gradle/testing/defaults-tests.gradle
++++ b/gradle/testing/defaults-tests.gradle
+@@ -162,15 +162,40 @@ allprojects {
+       reports.html.required = false
+ 
+       // Set up logging.
+-      testLogging {
+-        events TestLogEvent.FAILED
+-        exceptionFormat TestExceptionFormat.FULL
+-        showExceptions true
+-        showCauses true
+-        showStackTraces true
+-        stackTraceFilters.clear()
+-        showStandardStreams false
++testLogging {
++  showStandardStreams = true
++  // set options for log level LIFECYCLE
++  events TestLogEvent.FAILED,
++         TestLogEvent.PASSED,
++         TestLogEvent.SKIPPED,
++         TestLogEvent.STANDARD_OUT
++  exceptionFormat TestExceptionFormat.FULL
++  showExceptions true
++  showCauses true
++  showStackTraces true
++
++  // set options for log level DEBUG and INFO
++  debug {
++      events TestLogEvent.STARTED,
++             TestLogEvent.FAILED,
++             TestLogEvent.PASSED,
++             TestLogEvent.SKIPPED,
++             TestLogEvent.STANDARD_ERROR,
++             TestLogEvent.STANDARD_OUT
++      exceptionFormat TestExceptionFormat.FULL
++  }
++  info.events = debug.events
++  info.exceptionFormat = debug.exceptionFormat
++
++  afterSuite { desc, result ->
++      if (!desc.parent) { // will match the outermost suite
++          def output = "Results: ${result.resultType} (${result.testCount} tests, ${result.successfulTestCount} passed, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped)"
++          def startItem = '|  ', endItem = '  |'
++          def repeatLength = startItem.length() + output.length() + endItem.length()
++          println('\n' + ('-' * repeatLength) + '\n' + startItem + output + endItem + '\n' + ('-' * repeatLength))
+       }
++  }
++}
+ 
+       // Disable automatic test class detection, rely on class names only. This is needed for testing
+       // against JDKs where the bytecode is unparseable by Gradle, for example.
+diff --git a/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java b/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
+index a269901bb42..096e6358eb2 100644
+--- a/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
++++ b/lucene/queryparser/src/java/org/apache/lucene/queryparser/classic/MultiFieldQueryParser.java
+@@ -86,6 +86,8 @@ public class MultiFieldQueryParser extends QueryParser {
+       for (int i = 0; i < fields.length; i++) {
+         Query q = super.getFieldQuery(fields[i], queryText, true);
+         if (q != null) {
++          // Apply slop first, before boost wrapping
++          q = applySlop(q, slop);
+           // If the user passes a map of boosts
+           if (boosts != null) {
+             // Get the boost from the map and apply them
+@@ -94,7 +96,6 @@ public class MultiFieldQueryParser extends QueryParser {
+               q = new BoostQuery(q, boost.floatValue());
+             }
+           }
+-          q = applySlop(q, slop);
+           clauses.add(q);
+         }
+       }
+2026-02-04 05:06:28,267 - INFO - Grading answer for apache__lucene-12196...
+2026-02-04 05:06:28,268 - INFO - report: {'apache__lucene-12196': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testBoostsSimple'], 'failure': []}, 'PASS_TO_PASS': {'success': ['org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStaticMethod2Old', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testSimpleRegex', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testSynonyms', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStopWordSearching', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStaticMethod2', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStaticMethod3Old', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testSimple', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStopwordsParsing', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStaticMethod3', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testAnalyzerReturningNull', 'org.apache.lucene.queryparser.classic.TestMultiFieldQueryParser > testStaticMethod1'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for apache__lucene-12196: resolved: True
+2026-02-04 05:06:28,269 - INFO - Attempting to stop container sweb.eval.apache__lucene-12196.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:06:53,679 - INFO - Attempting to remove container sweb.eval.apache__lucene-12196.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:06:55,865 - INFO - Container sweb.eval.apache__lucene-12196.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,89 @@
+2026-02-04 05:45:40,021 - INFO - Creating container for tokio-rs__tokio-6551...
+2026-02-04 05:45:42,873 - INFO - Container for tokio-rs__tokio-6551 created: 238c3a86e862db648e62db78232eaf3ab6f471f04a016c2285c646299cb738a5
+2026-02-04 05:45:44,078 - INFO - Container for tokio-rs__tokio-6551 started: 238c3a86e862db648e62db78232eaf3ab6f471f04a016c2285c646299cb738a5
+2026-02-04 05:45:44,078 - INFO - Intermediate patch for tokio-rs__tokio-6551 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6551/patch.diff, now applying to container...
+2026-02-04 05:45:47,831 - INFO - >>>>> Applied Patch:
+Checking patch tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs...
+Checking patch tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs...
+Applied patch tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs cleanly.
+Applied patch tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs cleanly.
+
+2026-02-04 05:45:48,387 - INFO - Git diff before:
+diff --git a/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs b/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
+index 838694fc..91575901 100644
+--- a/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
++++ b/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
+@@ -8,7 +8,11 @@ impl Handle {
+     }
+ 
+     pub(crate) fn num_blocking_threads(&self) -> usize {
+-        self.blocking_spawner.num_threads()
++        // Worker threads are spawned using `spawn_blocking`, but from the user's
++        // perspective they are not "blocking threads". Subtract them from the count.
++        self.blocking_spawner
++            .num_threads()
++            .saturating_sub(self.num_workers())
+     }
+ 
+     pub(crate) fn num_idle_blocking_threads(&self) -> usize {
+diff --git a/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs b/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
+index 838694fc..91575901 100644
+--- a/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
++++ b/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
+@@ -8,7 +8,11 @@ impl Handle {
+     }
+ 
+     pub(crate) fn num_blocking_threads(&self) -> usize {
+-        self.blocking_spawner.num_threads()
++        // Worker threads are spawned using `spawn_blocking`, but from the user's
++        // perspective they are not "blocking threads". Subtract them from the count.
++        self.blocking_spawner
++            .num_threads()
++            .saturating_sub(self.num_workers())
+     }
+ 
+     pub(crate) fn num_idle_blocking_threads(&self) -> usize {
+2026-02-04 05:45:48,387 - INFO - Eval script for tokio-rs__tokio-6551 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6551/eval.sh; copying to container...
+2026-02-04 05:48:02,816 - INFO - Test runtime: 134.38 seconds
+2026-02-04 05:48:02,817 - INFO - Test output for tokio-rs__tokio-6551 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6551/test_output.txt
+2026-02-04 05:48:02,867 - INFO - Git diff after:
+diff --git a/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs b/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
+index 838694fc..91575901 100644
+--- a/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
++++ b/tokio/src/runtime/scheduler/multi_thread/handle/metrics.rs
+@@ -8,7 +8,11 @@ impl Handle {
+     }
+ 
+     pub(crate) fn num_blocking_threads(&self) -> usize {
+-        self.blocking_spawner.num_threads()
++        // Worker threads are spawned using `spawn_blocking`, but from the user's
++        // perspective they are not "blocking threads". Subtract them from the count.
++        self.blocking_spawner
++            .num_threads()
++            .saturating_sub(self.num_workers())
+     }
+ 
+     pub(crate) fn num_idle_blocking_threads(&self) -> usize {
+diff --git a/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs b/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
+index 838694fc..91575901 100644
+--- a/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
++++ b/tokio/src/runtime/scheduler/multi_thread_alt/handle/metrics.rs
+@@ -8,7 +8,11 @@ impl Handle {
+     }
+ 
+     pub(crate) fn num_blocking_threads(&self) -> usize {
+-        self.blocking_spawner.num_threads()
++        // Worker threads are spawned using `spawn_blocking`, but from the user's
++        // perspective they are not "blocking threads". Subtract them from the count.
++        self.blocking_spawner
++            .num_threads()
++            .saturating_sub(self.num_workers())
+     }
+ 
+     pub(crate) fn num_idle_blocking_threads(&self) -> usize {
+2026-02-04 05:48:02,919 - INFO - Grading answer for tokio-rs__tokio-6551...
+2026-02-04 05:48:02,919 - INFO - report: {'tokio-rs__tokio-6551': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['num_blocking_threads'], 'failure': []}, 'PASS_TO_PASS': {'success': ['budget_exhaustion_yield_with_joins', 'injection_queue_depth_current_thread', 'budget_exhaustion_yield', 'blocking_queue_depth', 'active_tasks_count', 'injection_queue_depth_multi_thread', 'num_workers', 'worker_local_schedule_count', 'remote_schedule_count', 'io_driver_fd_count', 'worker_local_queue_depth', 'num_idle_blocking_threads', 'io_driver_ready_count', 'worker_park_count', 'worker_poll_count_histogram_range', 'worker_poll_count_histogram', 'worker_overflow_count', 'worker_poll_count_histogram_disabled_without_explicit_enable', 'worker_noop_count', 'worker_poll_count_and_time', 'worker_total_busy_duration'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for tokio-rs__tokio-6551: resolved: True
+2026-02-04 05:48:02,920 - INFO - Attempting to stop container sweb.eval.tokio-rs__tokio-6551.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:48:31,684 - INFO - Attempting to remove container sweb.eval.tokio-rs__tokio-6551.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:48:34,567 - INFO - Container sweb.eval.tokio-rs__tokio-6551.mini-v2-final-claude-4-5-opus removed.

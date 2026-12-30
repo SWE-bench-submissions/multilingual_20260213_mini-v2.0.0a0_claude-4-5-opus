@@ -1,0 +1,18 @@
+diff --git a/src/Fixer/Whitespace/StatementIndentationFixer.php b/src/Fixer/Whitespace/StatementIndentationFixer.php
+index 59fed8f1c..1840bfb1c 100644
+--- a/src/Fixer/Whitespace/StatementIndentationFixer.php
++++ b/src/Fixer/Whitespace/StatementIndentationFixer.php
+@@ -299,7 +299,12 @@ protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
+                     'end_index' => $endIndex,
+                     'end_index_inclusive' => true,
+                     'initial_indent' => $this->getLineIndentationWithBracesCompatibility($tokens, $index, $lastIndent),
+-                    'is_indented_block' => $token->isGivenKind([T_EXTENDS, T_IMPLEMENTS]),
++                    'is_indented_block' => $token->isGivenKind([T_EXTENDS, T_IMPLEMENTS])
++                        || (
++                            $token->isGivenKind([T_IF, T_ELSEIF, T_ELSE, T_WHILE, T_FOR, T_FOREACH])
++                            && !$tokens[$endIndex]->equals('{')
++                            && !$tokens[$endIndex]->equals(':')
++                        ),
+                 ];
+ 
+                 continue;

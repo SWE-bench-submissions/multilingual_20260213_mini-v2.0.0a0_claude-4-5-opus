@@ -1,0 +1,33 @@
+diff --git a/lib/core/AxiosHeaders.js b/lib/core/AxiosHeaders.js
+index 9d56538..417df61 100644
+--- a/lib/core/AxiosHeaders.js
++++ b/lib/core/AxiosHeaders.js
+@@ -195,6 +195,10 @@ Object.assign(AxiosHeaders.prototype, {
+     return Object.keys(this).forEach(this.delete.bind(this));
+   },
+ 
++  normalizeValue: function(value) {
++    return utils.isArray(value) ? value.map(normalizeValue) : normalizeValue(value);
++  },
++
+   normalize: function(format) {
+     const self = this;
+     const headers = {};
+@@ -203,7 +207,7 @@ Object.assign(AxiosHeaders.prototype, {
+       const key = findKey(headers, header);
+ 
+       if (key) {
+-        self[key] = normalizeValue(value);
++        self[key] = self.normalizeValue(value);
+         delete self[header];
+         return;
+       }
+@@ -214,7 +218,7 @@ Object.assign(AxiosHeaders.prototype, {
+         delete self[header];
+       }
+ 
+-      self[normalized] = normalizeValue(value);
++      self[normalized] = self.normalizeValue(value);
+ 
+       headers[normalized] = true;
+     });

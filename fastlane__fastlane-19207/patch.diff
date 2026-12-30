@@ -1,0 +1,33 @@
+diff --git a/fastlane/lib/fastlane/actions/zip.rb b/fastlane/lib/fastlane/actions/zip.rb
+index fe4937f31..7f2164371 100644
+--- a/fastlane/lib/fastlane/actions/zip.rb
++++ b/fastlane/lib/fastlane/actions/zip.rb
+@@ -46,23 +46,23 @@ module Fastlane
+ 
+           if password
+             command << "-P"
+-            command << password
++            command << password.shellescape
+           end
+ 
+           # The zip command is executed from the paths **parent** directory, as a result we use just the basename, which is the file or folder within
+           basename = File.basename(path)
+ 
+-          command << output_path
+-          command << basename
++          command << output_path.shellescape
++          command << basename.shellescape
+ 
+           unless include.empty?
+             command << "-i"
+-            command += include.map { |path| File.join(basename, path) }
++            command += include.map { |path| File.join(basename, path).shellescape }
+           end
+ 
+           unless exclude.empty?
+             command << "-x"
+-            command += exclude.map { |path| File.join(basename, path) }
++            command += exclude.map { |path| File.join(basename, path).shellescape }
+           end
+ 
+           command

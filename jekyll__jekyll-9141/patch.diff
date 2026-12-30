@@ -1,0 +1,13 @@
+diff --git a/lib/jekyll/commands/doctor.rb b/lib/jekyll/commands/doctor.rb
+index 7e0129367..872266996 100644
+--- a/lib/jekyll/commands/doctor.rb
++++ b/lib/jekyll/commands/doctor.rb
+@@ -129,7 +129,7 @@ module Jekyll
+               next if allow_used_permalink?(thing)
+ 
+               dest_path = thing.destination(site.dest)
+-              (result[dest_path] ||= []) << thing.path
++              (result[dest_path] ||= []) << thing.relative_path
+             end
+           end
+         end

@@ -1,0 +1,17 @@
+diff --git a/src/diff/index.js b/src/diff/index.js
+index a76c1f62..ec251949 100644
+--- a/src/diff/index.js
++++ b/src/diff/index.js
+@@ -272,6 +272,12 @@ export function diff(
+ 				// ^ could possibly be simplified to:
+ 				// excessDomChildren.length = 0;
+ 			}
++			// When a component fails to render, preserve old children and DOM
++			// so they can be properly unmounted when the error boundary re-renders
++			if (oldVNode._children) {
++				newVNode._children = oldVNode._children;
++				newVNode._dom = oldVNode._dom;
++			}
+ 			options._catchError(e, newVNode, oldVNode);
+ 		}
+ 	} else if (

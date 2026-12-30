@@ -1,0 +1,15 @@
+diff --git a/lucene/core/src/java/org/apache/lucene/geo/GeoEncodingUtils.java b/lucene/core/src/java/org/apache/lucene/geo/GeoEncodingUtils.java
+index d7ff62ba3be..3835a242011 100644
+--- a/lucene/core/src/java/org/apache/lucene/geo/GeoEncodingUtils.java
++++ b/lucene/core/src/java/org/apache/lucene/geo/GeoEncodingUtils.java
+@@ -267,8 +267,8 @@ public final class GeoEncodingUtils {
+       for (int j = 0; j < maxLonDelta; ++j) {
+         final int boxMinLat = ((latBase + i) << latShift) + Integer.MIN_VALUE;
+         final int boxMinLon = ((lonBase + j) << lonShift) + Integer.MIN_VALUE;
+-        final int boxMaxLat = boxMinLat + (1 << latShift) - 1;
+-        final int boxMaxLon = boxMinLon + (1 << lonShift) - 1;
++        final int boxMaxLat = (int) Math.min((long) boxMinLat + (1 << latShift) - 1, Integer.MAX_VALUE);
++        final int boxMaxLon = (int) Math.min((long) boxMinLon + (1 << lonShift) - 1, Integer.MAX_VALUE);
+ 
+         relations[i * maxLonDelta + j] =
+             (byte)

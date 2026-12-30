@@ -1,0 +1,36 @@
+diff --git a/caddyconfig/caddyfile/lexer.go b/caddyconfig/caddyfile/lexer.go
+index bfd6c0f5..7f1ae54b 100644
+--- a/caddyconfig/caddyfile/lexer.go
++++ b/caddyconfig/caddyfile/lexer.go
+@@ -313,6 +313,31 @@ func (l *lexer) finalizeHeredoc(val []rune, marker string) ([]rune, error) {
+ 	// iterate over each line and strip the whitespace from the front
+ 	var out string
+ 	for lineNum, lineText := range lines[:len(lines)-1] {
++		// blank lines (empty or only containing whitespace) should
++		// not be required to have the padding, but if it does have
++		// some whitespace, we should still strip some or all of it
++		lineTextWithoutCR := strings.ReplaceAll(lineText, "\r", "")
++		if strings.TrimSpace(lineTextWithoutCR) == "" {
++			// if the line is completely empty, just keep it
++			if lineTextWithoutCR == "" {
++				out += "\n"
++				continue
++			}
++			// if the whitespace on this line is less than or equal to
++			// the padding, strip all of it so we get an empty line
++			if strings.HasPrefix(paddingToStrip, lineTextWithoutCR) {
++				out += "\n"
++				continue
++			}
++			// otherwise, strip exactly the padding that's required
++			if strings.HasPrefix(lineTextWithoutCR, paddingToStrip) {
++				out += lineTextWithoutCR[len(paddingToStrip):] + "\n"
++				continue
++			}
++			// if none of those, fall through to the check below; this
++			// will likely produce an error
++		}
++
+ 		// find an exact match for the padding
+ 		index := strings.Index(lineText, paddingToStrip)
+ 

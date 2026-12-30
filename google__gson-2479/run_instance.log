@@ -1,0 +1,153 @@
+2026-02-04 05:29:59,483 - INFO - Creating container for google__gson-2479...
+2026-02-04 05:30:24,265 - INFO - Container for google__gson-2479 created: 0734bbd144962540dcdceb23b0424c710ee7b69da127a2b649b8e3230d98b42c
+2026-02-04 05:30:28,033 - INFO - Container for google__gson-2479 started: 0734bbd144962540dcdceb23b0424c710ee7b69da127a2b649b8e3230d98b42c
+2026-02-04 05:30:28,033 - INFO - Intermediate patch for google__gson-2479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2479/patch.diff, now applying to container...
+2026-02-04 05:30:28,245 - INFO - >>>>> Applied Patch:
+Checking patch gson/src/main/java/com/google/gson/GsonBuilder.java...
+Applied patch gson/src/main/java/com/google/gson/GsonBuilder.java cleanly.
+
+2026-02-04 05:30:28,342 - INFO - Git diff before:
+diff --git a/gson/src/main/java/com/google/gson/GsonBuilder.java b/gson/src/main/java/com/google/gson/GsonBuilder.java
+index 68eb7d71..62c64eb2 100644
+--- a/gson/src/main/java/com/google/gson/GsonBuilder.java
++++ b/gson/src/main/java/com/google/gson/GsonBuilder.java
+@@ -660,10 +660,16 @@ public final class GsonBuilder {
+    * {@code null} without calling the deserializer. If it is desired to handle {@code null} values,
+    * a {@link TypeAdapter} should be used instead.
+    *
++   * <p>Registering an adapter for {@link Object} or {@link JsonElement} and subclasses is not
++   * supported and will throw an {@link IllegalArgumentException}. For fields of {@link JsonElement}
++   * type, {@link com.google.gson.annotations.JsonAdapter} can be used to register an adapter.
++   *
+    * @param type the type definition for the type adapter being registered
+    * @param typeAdapter This object must implement at least one of the {@link TypeAdapter},
+    * {@link InstanceCreator}, {@link JsonSerializer}, and a {@link JsonDeserializer} interfaces.
+    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
++   * @throws IllegalArgumentException if {@code type} is {@link Object}, {@link JsonElement}
++   *   or a subclass of {@link JsonElement}
+    */
+   @CanIgnoreReturnValue
+   public GsonBuilder registerTypeAdapter(Type type, Object typeAdapter) {
+@@ -672,6 +678,16 @@ public final class GsonBuilder {
+         || typeAdapter instanceof JsonDeserializer<?>
+         || typeAdapter instanceof InstanceCreator<?>
+         || typeAdapter instanceof TypeAdapter<?>);
++
++    if (type == Object.class) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + type);
++    }
++
++    Class<?> rawType = TypeToken.get(type).getRawType();
++    if (JsonElement.class.isAssignableFrom(rawType)) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + type);
++    }
++
+     if (typeAdapter instanceof InstanceCreator<?>) {
+       instanceCreators.put(type, (InstanceCreator<?>) typeAdapter);
+     }
+@@ -713,11 +729,16 @@ public final class GsonBuilder {
+    * type hierarchy, it is overridden. If a type adapter is registered for a specific type in
+    * the type hierarchy, it will be invoked instead of the one registered for the type hierarchy.
+    *
++   * <p>Registering an adapter for {@link JsonElement} or a subclass is not supported and will
++   * throw an {@link IllegalArgumentException}. For fields of {@link JsonElement} type,
++   * {@link com.google.gson.annotations.JsonAdapter} can be used to register an adapter.
++   *
+    * @param baseType the class definition for the type adapter being registered for the base class
+    *        or interface
+    * @param typeAdapter This object must implement at least one of {@link TypeAdapter},
+    *        {@link JsonSerializer} or {@link JsonDeserializer} interfaces.
+    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
++   * @throws IllegalArgumentException if {@code baseType} is {@link JsonElement} or a subclass of it
+    * @since 1.7
+    */
+   @CanIgnoreReturnValue
+@@ -726,6 +747,11 @@ public final class GsonBuilder {
+     $Gson$Preconditions.checkArgument(typeAdapter instanceof JsonSerializer<?>
+         || typeAdapter instanceof JsonDeserializer<?>
+         || typeAdapter instanceof TypeAdapter<?>);
++
++    if (JsonElement.class.isAssignableFrom(baseType)) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + baseType);
++    }
++
+     if (typeAdapter instanceof JsonDeserializer || typeAdapter instanceof JsonSerializer) {
+       hierarchyFactories.add(TreeTypeAdapter.newTypeHierarchyFactory(baseType, typeAdapter));
+     }
+2026-02-04 05:30:28,342 - INFO - Eval script for google__gson-2479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2479/eval.sh; copying to container...
+2026-02-04 05:32:52,163 - INFO - Test runtime: 143.75 seconds
+2026-02-04 05:32:52,168 - INFO - Test output for google__gson-2479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2479/test_output.txt
+2026-02-04 05:32:52,211 - INFO - Git diff after:
+diff --git a/gson/src/main/java/com/google/gson/GsonBuilder.java b/gson/src/main/java/com/google/gson/GsonBuilder.java
+index 68eb7d71..62c64eb2 100644
+--- a/gson/src/main/java/com/google/gson/GsonBuilder.java
++++ b/gson/src/main/java/com/google/gson/GsonBuilder.java
+@@ -660,10 +660,16 @@ public final class GsonBuilder {
+    * {@code null} without calling the deserializer. If it is desired to handle {@code null} values,
+    * a {@link TypeAdapter} should be used instead.
+    *
++   * <p>Registering an adapter for {@link Object} or {@link JsonElement} and subclasses is not
++   * supported and will throw an {@link IllegalArgumentException}. For fields of {@link JsonElement}
++   * type, {@link com.google.gson.annotations.JsonAdapter} can be used to register an adapter.
++   *
+    * @param type the type definition for the type adapter being registered
+    * @param typeAdapter This object must implement at least one of the {@link TypeAdapter},
+    * {@link InstanceCreator}, {@link JsonSerializer}, and a {@link JsonDeserializer} interfaces.
+    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
++   * @throws IllegalArgumentException if {@code type} is {@link Object}, {@link JsonElement}
++   *   or a subclass of {@link JsonElement}
+    */
+   @CanIgnoreReturnValue
+   public GsonBuilder registerTypeAdapter(Type type, Object typeAdapter) {
+@@ -672,6 +678,16 @@ public final class GsonBuilder {
+         || typeAdapter instanceof JsonDeserializer<?>
+         || typeAdapter instanceof InstanceCreator<?>
+         || typeAdapter instanceof TypeAdapter<?>);
++
++    if (type == Object.class) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + type);
++    }
++
++    Class<?> rawType = TypeToken.get(type).getRawType();
++    if (JsonElement.class.isAssignableFrom(rawType)) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + type);
++    }
++
+     if (typeAdapter instanceof InstanceCreator<?>) {
+       instanceCreators.put(type, (InstanceCreator<?>) typeAdapter);
+     }
+@@ -713,11 +729,16 @@ public final class GsonBuilder {
+    * type hierarchy, it is overridden. If a type adapter is registered for a specific type in
+    * the type hierarchy, it will be invoked instead of the one registered for the type hierarchy.
+    *
++   * <p>Registering an adapter for {@link JsonElement} or a subclass is not supported and will
++   * throw an {@link IllegalArgumentException}. For fields of {@link JsonElement} type,
++   * {@link com.google.gson.annotations.JsonAdapter} can be used to register an adapter.
++   *
+    * @param baseType the class definition for the type adapter being registered for the base class
+    *        or interface
+    * @param typeAdapter This object must implement at least one of {@link TypeAdapter},
+    *        {@link JsonSerializer} or {@link JsonDeserializer} interfaces.
+    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
++   * @throws IllegalArgumentException if {@code baseType} is {@link JsonElement} or a subclass of it
+    * @since 1.7
+    */
+   @CanIgnoreReturnValue
+@@ -726,6 +747,11 @@ public final class GsonBuilder {
+     $Gson$Preconditions.checkArgument(typeAdapter instanceof JsonSerializer<?>
+         || typeAdapter instanceof JsonDeserializer<?>
+         || typeAdapter instanceof TypeAdapter<?>);
++
++    if (JsonElement.class.isAssignableFrom(baseType)) {
++      throw new IllegalArgumentException("Cannot override built-in adapter for " + baseType);
++    }
++
+     if (typeAdapter instanceof JsonDeserializer || typeAdapter instanceof JsonSerializer) {
+       hierarchyFactories.add(TreeTypeAdapter.newTypeHierarchyFactory(baseType, typeAdapter));
+     }
+2026-02-04 05:32:52,211 - INFO - Grading answer for google__gson-2479...
+2026-02-04 05:32:52,212 - INFO - report: {'google__gson-2479': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['com.google.gson.GsonBuilderTest#testRegisterTypeAdapterForObjectAndJsonElements', 'com.google.gson.GsonBuilderTest#testRegisterTypeHierarchyAdapterJsonElements'], 'failure': []}, 'PASS_TO_PASS': {'success': ['com.google.gson.GsonBuilderTest#testModificationAfterCreate'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for google__gson-2479: resolved: True
+2026-02-04 05:32:52,212 - INFO - Attempting to stop container sweb.eval.google__gson-2479.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:33:09,658 - INFO - Attempting to remove container sweb.eval.google__gson-2479.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:33:11,013 - INFO - Container sweb.eval.google__gson-2479.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,45 @@
+2026-02-04 05:44:44,655 - INFO - Creating container for tokio-rs__axum-682...
+2026-02-04 05:44:52,730 - INFO - Container for tokio-rs__axum-682 created: 216ca2280bc5cbcbe06ca306ce6e2e9d81869b9ee9f953db18f4a8a1992de2b1
+2026-02-04 05:44:53,526 - INFO - Container for tokio-rs__axum-682 started: 216ca2280bc5cbcbe06ca306ce6e2e9d81869b9ee9f953db18f4a8a1992de2b1
+2026-02-04 05:44:53,526 - INFO - Intermediate patch for tokio-rs__axum-682 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__axum-682/patch.diff, now applying to container...
+2026-02-04 05:44:54,319 - INFO - >>>>> Applied Patch:
+Checking patch axum/src/routing/mod.rs...
+Applied patch axum/src/routing/mod.rs cleanly.
+
+2026-02-04 05:44:54,398 - INFO - Git diff before:
+diff --git a/axum/src/routing/mod.rs b/axum/src/routing/mod.rs
+index eb5b0b94..995c746f 100644
+--- a/axum/src/routing/mod.rs
++++ b/axum/src/routing/mod.rs
+@@ -491,7 +491,7 @@ where
+                         with_path(req.uri(), &format!("{}/", path))
+                     };
+                     let res = Response::builder()
+-                        .status(StatusCode::MOVED_PERMANENTLY)
++                        .status(StatusCode::PERMANENT_REDIRECT)
+                         .header(http::header::LOCATION, redirect_to.to_string())
+                         .body(crate::body::empty())
+                         .unwrap();
+2026-02-04 05:44:54,398 - INFO - Eval script for tokio-rs__axum-682 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__axum-682/eval.sh; copying to container...
+2026-02-04 05:46:01,134 - INFO - Test runtime: 66.69 seconds
+2026-02-04 05:46:01,214 - INFO - Test output for tokio-rs__axum-682 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__axum-682/test_output.txt
+2026-02-04 05:46:01,259 - INFO - Git diff after:
+diff --git a/axum/src/routing/mod.rs b/axum/src/routing/mod.rs
+index eb5b0b94..995c746f 100644
+--- a/axum/src/routing/mod.rs
++++ b/axum/src/routing/mod.rs
+@@ -491,7 +491,7 @@ where
+                         with_path(req.uri(), &format!("{}/", path))
+                     };
+                     let res = Response::builder()
+-                        .status(StatusCode::MOVED_PERMANENTLY)
++                        .status(StatusCode::PERMANENT_REDIRECT)
+                         .header(http::header::LOCATION, redirect_to.to_string())
+                         .body(crate::body::empty())
+                         .unwrap();
+2026-02-04 05:46:01,259 - INFO - Grading answer for tokio-rs__axum-682...
+2026-02-04 05:46:01,259 - INFO - report: {'tokio-rs__axum-682': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['routing::tests::wildcard_with_trailing_slash', 'routing::tests::with_trailing_slash_post', 'routing::tests::without_trailing_slash_post'], 'failure': []}, 'PASS_TO_PASS': {'success': ['routing::tests::with_and_without_trailing_slash', 'routing::tests::with_trailing_slash', 'routing::tests::without_trailing_slash'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for tokio-rs__axum-682: resolved: True
+2026-02-04 05:46:01,259 - INFO - Attempting to stop container sweb.eval.tokio-rs__axum-682.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:46:29,924 - INFO - Attempting to remove container sweb.eval.tokio-rs__axum-682.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:46:32,339 - INFO - Container sweb.eval.tokio-rs__axum-682.mini-v2-final-claude-4-5-opus removed.

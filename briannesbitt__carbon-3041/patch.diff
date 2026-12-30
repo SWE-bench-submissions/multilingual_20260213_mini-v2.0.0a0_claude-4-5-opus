@@ -1,0 +1,20 @@
+diff --git a/src/Carbon/CarbonPeriod.php b/src/Carbon/CarbonPeriod.php
+index 9863b9a8..3c87989a 100644
+--- a/src/Carbon/CarbonPeriod.php
++++ b/src/Carbon/CarbonPeriod.php
+@@ -632,6 +632,15 @@ class CarbonPeriod extends DatePeriodBase implements Countable, JsonSerializable
+             $this->options = static::IMMUTABLE;
+         }
+ 
++        // Pre-extract timezone from arguments to ensure dates are parsed with the right timezone.
++        foreach ($arguments as $argument) {
++            if ($argument instanceof DateTimeZone) {
++                $this->setTimezone($argument);
++
++                break;
++            }
++        }
++
+         $optionsSet = false;
+         $sortedArguments = [];
+ 

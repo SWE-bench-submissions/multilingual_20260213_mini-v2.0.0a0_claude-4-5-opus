@@ -1,0 +1,361 @@
+2026-02-04 05:44:12,614 - INFO - Creating container for sharkdp__bat-1892...
+2026-02-04 05:44:16,077 - INFO - Container for sharkdp__bat-1892 created: 683ed6528311e4161ddaac0a60706308e4d7d45bc342ee0879673dfb3eabc58c
+2026-02-04 05:44:18,135 - INFO - Container for sharkdp__bat-1892 started: 683ed6528311e4161ddaac0a60706308e4d7d45bc342ee0879673dfb3eabc58c
+2026-02-04 05:44:18,135 - INFO - Intermediate patch for sharkdp__bat-1892 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/sharkdp__bat-1892/patch.diff, now applying to container...
+2026-02-04 05:44:19,935 - INFO - >>>>> Applied Patch:
+Checking patch src/assets.rs...
+Checking patch src/assets/ignored_suffixes.rs...
+Checking patch src/bin/bat/app.rs...
+Checking patch src/bin/bat/clap_app.rs...
+Checking patch src/syntax_mapping.rs...
+Applied patch src/assets.rs cleanly.
+Applied patch src/assets/ignored_suffixes.rs cleanly.
+Applied patch src/bin/bat/app.rs cleanly.
+Applied patch src/bin/bat/clap_app.rs cleanly.
+Applied patch src/syntax_mapping.rs cleanly.
+
+2026-02-04 05:44:20,068 - INFO - Git diff before:
+diff --git a/src/assets.rs b/src/assets.rs
+index e299d02b..abfd24da 100644
+--- a/src/assets.rs
++++ b/src/assets.rs
+@@ -195,7 +195,7 @@ impl HighlightingAssets {
+ 
+         let file_name = path.file_name().unwrap_or_default();
+ 
+-        match (self.get_syntax_for_file_name(file_name)?, syntax_match) {
++        match (self.get_syntax_for_file_name(file_name, &mapping.ignored_suffixes)?, syntax_match) {
+             (Some(syntax), _) => Ok(syntax),
+ 
+             (_, Some(MappingTarget::MapExtensionToUnknown)) => {
+@@ -203,7 +203,7 @@ impl HighlightingAssets {
+             }
+ 
+             _ => self
+-                .get_syntax_for_file_extension(file_name)?
++                .get_syntax_for_file_extension(file_name, &mapping.ignored_suffixes)?
+                 .ok_or_else(|| Error::UndetectedSyntax(path.to_string_lossy().into())),
+         }
+     }
+@@ -277,11 +277,15 @@ impl HighlightingAssets {
+             .map(|syntax| SyntaxReferenceInSet { syntax, syntax_set }))
+     }
+ 
+-    fn get_syntax_for_file_name(&self, file_name: &OsStr) -> Result<Option<SyntaxReferenceInSet>> {
++    fn get_syntax_for_file_name(
++        &self,
++        file_name: &OsStr,
++        extra_suffixes: &[String],
++    ) -> Result<Option<SyntaxReferenceInSet>> {
+         let mut syntax = self.find_syntax_by_extension(Some(file_name))?;
+         if syntax.is_none() {
+-            syntax = try_with_stripped_suffix(file_name, |stripped_file_name| {
+-                self.get_syntax_for_file_name(stripped_file_name) // Note: recursion
++            syntax = try_with_stripped_suffix(file_name, extra_suffixes, |stripped_file_name| {
++                self.get_syntax_for_file_name(stripped_file_name, extra_suffixes) // Note: recursion
+             })?;
+         }
+         Ok(syntax)
+@@ -290,11 +294,12 @@ impl HighlightingAssets {
+     fn get_syntax_for_file_extension(
+         &self,
+         file_name: &OsStr,
++        extra_suffixes: &[String],
+     ) -> Result<Option<SyntaxReferenceInSet>> {
+         let mut syntax = self.find_syntax_by_extension(Path::new(file_name).extension())?;
+         if syntax.is_none() {
+-            syntax = try_with_stripped_suffix(file_name, |stripped_file_name| {
+-                self.get_syntax_for_file_extension(stripped_file_name) // Note: recursion
++            syntax = try_with_stripped_suffix(file_name, extra_suffixes, |stripped_file_name| {
++                self.get_syntax_for_file_extension(stripped_file_name, extra_suffixes) // Note: recursion
+             })?;
+         }
+         Ok(syntax)
+diff --git a/src/assets/ignored_suffixes.rs b/src/assets/ignored_suffixes.rs
+index f653e3a0..40af9771 100644
+--- a/src/assets/ignored_suffixes.rs
++++ b/src/assets/ignored_suffixes.rs
+@@ -25,16 +25,32 @@ const IGNORED_SUFFIXES: [&str; 13] = [
+ 
+ /// If we find an ignored suffix on the file name, e.g. '~', we strip it and
+ /// then try again without it.
+-pub fn try_with_stripped_suffix<T, F>(file_name: &OsStr, func: F) -> Result<Option<T>>
++pub fn try_with_stripped_suffix<T, F>(
++    file_name: &OsStr,
++    extra_suffixes: &[String],
++    func: F,
++) -> Result<Option<T>>
+ where
+     F: Fn(&OsStr) -> Result<Option<T>>,
+ {
+     let mut from_stripped = None;
+     if let Some(file_str) = Path::new(file_name).to_str() {
+-        for suffix in &IGNORED_SUFFIXES {
+-            if let Some(stripped_filename) = file_str.strip_suffix(suffix) {
++        // First try the extra (user-provided) suffixes
++        for suffix in extra_suffixes {
++            if let Some(stripped_filename) = file_str.strip_suffix(suffix.as_str()) {
+                 from_stripped = func(OsStr::new(stripped_filename))?;
+-                break;
++                if from_stripped.is_some() {
++                    break;
++                }
++            }
++        }
++        // Then try the built-in suffixes if no match was found
++        if from_stripped.is_none() {
++            for suffix in &IGNORED_SUFFIXES {
++                if let Some(stripped_filename) = file_str.strip_suffix(suffix) {
++                    from_stripped = func(OsStr::new(stripped_filename))?;
++                    break;
++                }
+             }
+         }
+     }
+diff --git a/src/bin/bat/app.rs b/src/bin/bat/app.rs
+index df899159..c7ab8795 100644
+--- a/src/bin/bat/app.rs
++++ b/src/bin/bat/app.rs
+@@ -119,6 +119,12 @@ impl App {
+             }
+         }
+ 
++        if let Some(values) = self.matches.values_of("ignored-suffix") {
++            for suffix in values {
++                syntax_mapping.add_ignored_suffix(suffix);
++            }
++        }
++
+         let maybe_term_width = self.matches.value_of("terminal-width").and_then(|w| {
+             if w.starts_with('+') || w.starts_with('-') {
+                 // Treat argument as a delta to the current terminal width
+diff --git a/src/bin/bat/clap_app.rs b/src/bin/bat/clap_app.rs
+index dc74e574..3d397d12 100644
+--- a/src/bin/bat/clap_app.rs
++++ b/src/bin/bat/clap_app.rs
+@@ -350,6 +350,25 @@ pub fn build_app(interactive_output: bool) -> ClapApp<'static, 'static> {
+                 )
+                 .takes_value(true),
+         )
++        .arg(
++            Arg::with_name("ignored-suffix")
++                .long("ignored-suffix")
++                .multiple(true)
++                .takes_value(true)
++                .number_of_values(1)
++                .value_name("suffix")
++                .help("Ignore extension. For example: '.bak'")
++                .long_help(
++                    "Ignore extension. For example:\n  \
++                     '--ignored-suffix \".dev\"'\n\n\
++                     Use this option when you want to map the syntax for a specific \
++                     file name to a file extension (that is, 'test.dev.js' should use \
++                     the 'JavaScript' syntax instead of the 'dev' syntax because 'dev' \
++                     is not an actual extension, but rather another dot-separated part \
++                     of the file name). You can use this option multiple times.\n\n\
++                     Related option: '--map-syntax'"
++                ),
++        )
+         .arg(
+             Arg::with_name("theme")
+                 .long("theme")
+diff --git a/src/syntax_mapping.rs b/src/syntax_mapping.rs
+index 8b105df2..d9fd975c 100644
+--- a/src/syntax_mapping.rs
++++ b/src/syntax_mapping.rs
+@@ -26,6 +26,7 @@ pub enum MappingTarget<'a> {
+ #[derive(Debug, Clone, Default)]
+ pub struct SyntaxMapping<'a> {
+     mappings: Vec<(GlobMatcher, MappingTarget<'a>)>,
++    pub(crate) ignored_suffixes: Vec<String>,
+ }
+ 
+ impl<'a> SyntaxMapping<'a> {
+@@ -33,6 +34,10 @@ impl<'a> SyntaxMapping<'a> {
+         Default::default()
+     }
+ 
++    pub fn add_ignored_suffix(&mut self, suffix: &str) {
++        self.ignored_suffixes.push(suffix.to_owned());
++    }
++
+     pub fn builtin() -> SyntaxMapping<'a> {
+         let mut mapping = Self::empty();
+         mapping.insert("*.h", MappingTarget::MapTo("C++")).unwrap();
+2026-02-04 05:44:20,069 - INFO - Eval script for sharkdp__bat-1892 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/sharkdp__bat-1892/eval.sh; copying to container...
+2026-02-04 05:45:07,878 - INFO - Test runtime: 47.76 seconds
+2026-02-04 05:45:07,879 - INFO - Test output for sharkdp__bat-1892 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/sharkdp__bat-1892/test_output.txt
+2026-02-04 05:45:07,931 - INFO - Git diff after:
+diff --git a/src/assets.rs b/src/assets.rs
+index e299d02b..abfd24da 100644
+--- a/src/assets.rs
++++ b/src/assets.rs
+@@ -195,7 +195,7 @@ impl HighlightingAssets {
+ 
+         let file_name = path.file_name().unwrap_or_default();
+ 
+-        match (self.get_syntax_for_file_name(file_name)?, syntax_match) {
++        match (self.get_syntax_for_file_name(file_name, &mapping.ignored_suffixes)?, syntax_match) {
+             (Some(syntax), _) => Ok(syntax),
+ 
+             (_, Some(MappingTarget::MapExtensionToUnknown)) => {
+@@ -203,7 +203,7 @@ impl HighlightingAssets {
+             }
+ 
+             _ => self
+-                .get_syntax_for_file_extension(file_name)?
++                .get_syntax_for_file_extension(file_name, &mapping.ignored_suffixes)?
+                 .ok_or_else(|| Error::UndetectedSyntax(path.to_string_lossy().into())),
+         }
+     }
+@@ -277,11 +277,15 @@ impl HighlightingAssets {
+             .map(|syntax| SyntaxReferenceInSet { syntax, syntax_set }))
+     }
+ 
+-    fn get_syntax_for_file_name(&self, file_name: &OsStr) -> Result<Option<SyntaxReferenceInSet>> {
++    fn get_syntax_for_file_name(
++        &self,
++        file_name: &OsStr,
++        extra_suffixes: &[String],
++    ) -> Result<Option<SyntaxReferenceInSet>> {
+         let mut syntax = self.find_syntax_by_extension(Some(file_name))?;
+         if syntax.is_none() {
+-            syntax = try_with_stripped_suffix(file_name, |stripped_file_name| {
+-                self.get_syntax_for_file_name(stripped_file_name) // Note: recursion
++            syntax = try_with_stripped_suffix(file_name, extra_suffixes, |stripped_file_name| {
++                self.get_syntax_for_file_name(stripped_file_name, extra_suffixes) // Note: recursion
+             })?;
+         }
+         Ok(syntax)
+@@ -290,11 +294,12 @@ impl HighlightingAssets {
+     fn get_syntax_for_file_extension(
+         &self,
+         file_name: &OsStr,
++        extra_suffixes: &[String],
+     ) -> Result<Option<SyntaxReferenceInSet>> {
+         let mut syntax = self.find_syntax_by_extension(Path::new(file_name).extension())?;
+         if syntax.is_none() {
+-            syntax = try_with_stripped_suffix(file_name, |stripped_file_name| {
+-                self.get_syntax_for_file_extension(stripped_file_name) // Note: recursion
++            syntax = try_with_stripped_suffix(file_name, extra_suffixes, |stripped_file_name| {
++                self.get_syntax_for_file_extension(stripped_file_name, extra_suffixes) // Note: recursion
+             })?;
+         }
+         Ok(syntax)
+diff --git a/src/assets/ignored_suffixes.rs b/src/assets/ignored_suffixes.rs
+index f653e3a0..40af9771 100644
+--- a/src/assets/ignored_suffixes.rs
++++ b/src/assets/ignored_suffixes.rs
+@@ -25,16 +25,32 @@ const IGNORED_SUFFIXES: [&str; 13] = [
+ 
+ /// If we find an ignored suffix on the file name, e.g. '~', we strip it and
+ /// then try again without it.
+-pub fn try_with_stripped_suffix<T, F>(file_name: &OsStr, func: F) -> Result<Option<T>>
++pub fn try_with_stripped_suffix<T, F>(
++    file_name: &OsStr,
++    extra_suffixes: &[String],
++    func: F,
++) -> Result<Option<T>>
+ where
+     F: Fn(&OsStr) -> Result<Option<T>>,
+ {
+     let mut from_stripped = None;
+     if let Some(file_str) = Path::new(file_name).to_str() {
+-        for suffix in &IGNORED_SUFFIXES {
+-            if let Some(stripped_filename) = file_str.strip_suffix(suffix) {
++        // First try the extra (user-provided) suffixes
++        for suffix in extra_suffixes {
++            if let Some(stripped_filename) = file_str.strip_suffix(suffix.as_str()) {
+                 from_stripped = func(OsStr::new(stripped_filename))?;
+-                break;
++                if from_stripped.is_some() {
++                    break;
++                }
++            }
++        }
++        // Then try the built-in suffixes if no match was found
++        if from_stripped.is_none() {
++            for suffix in &IGNORED_SUFFIXES {
++                if let Some(stripped_filename) = file_str.strip_suffix(suffix) {
++                    from_stripped = func(OsStr::new(stripped_filename))?;
++                    break;
++                }
+             }
+         }
+     }
+diff --git a/src/bin/bat/app.rs b/src/bin/bat/app.rs
+index df899159..c7ab8795 100644
+--- a/src/bin/bat/app.rs
++++ b/src/bin/bat/app.rs
+@@ -119,6 +119,12 @@ impl App {
+             }
+         }
+ 
++        if let Some(values) = self.matches.values_of("ignored-suffix") {
++            for suffix in values {
++                syntax_mapping.add_ignored_suffix(suffix);
++            }
++        }
++
+         let maybe_term_width = self.matches.value_of("terminal-width").and_then(|w| {
+             if w.starts_with('+') || w.starts_with('-') {
+                 // Treat argument as a delta to the current terminal width
+diff --git a/src/bin/bat/clap_app.rs b/src/bin/bat/clap_app.rs
+index dc74e574..3d397d12 100644
+--- a/src/bin/bat/clap_app.rs
++++ b/src/bin/bat/clap_app.rs
+@@ -350,6 +350,25 @@ pub fn build_app(interactive_output: bool) -> ClapApp<'static, 'static> {
+                 )
+                 .takes_value(true),
+         )
++        .arg(
++            Arg::with_name("ignored-suffix")
++                .long("ignored-suffix")
++                .multiple(true)
++                .takes_value(true)
++                .number_of_values(1)
++                .value_name("suffix")
++                .help("Ignore extension. For example: '.bak'")
++                .long_help(
++                    "Ignore extension. For example:\n  \
++                     '--ignored-suffix \".dev\"'\n\n\
++                     Use this option when you want to map the syntax for a specific \
++                     file name to a file extension (that is, 'test.dev.js' should use \
++                     the 'JavaScript' syntax instead of the 'dev' syntax because 'dev' \
++                     is not an actual extension, but rather another dot-separated part \
++                     of the file name). You can use this option multiple times.\n\n\
++                     Related option: '--map-syntax'"
++                ),
++        )
+         .arg(
+             Arg::with_name("theme")
+                 .long("theme")
+diff --git a/src/syntax_mapping.rs b/src/syntax_mapping.rs
+index 8b105df2..d9fd975c 100644
+--- a/src/syntax_mapping.rs
++++ b/src/syntax_mapping.rs
+@@ -26,6 +26,7 @@ pub enum MappingTarget<'a> {
+ #[derive(Debug, Clone, Default)]
+ pub struct SyntaxMapping<'a> {
+     mappings: Vec<(GlobMatcher, MappingTarget<'a>)>,
++    pub(crate) ignored_suffixes: Vec<String>,
+ }
+ 
+ impl<'a> SyntaxMapping<'a> {
+@@ -33,6 +34,10 @@ impl<'a> SyntaxMapping<'a> {
+         Default::default()
+     }
+ 
++    pub fn add_ignored_suffix(&mut self, suffix: &str) {
++        self.ignored_suffixes.push(suffix.to_owned());
++    }
++
+     pub fn builtin() -> SyntaxMapping<'a> {
+         let mut mapping = Self::empty();
+         mapping.insert("*.h", MappingTarget::MapTo("C++")).unwrap();
+2026-02-04 05:45:07,931 - INFO - Grading answer for sharkdp__bat-1892...
+2026-02-04 05:45:07,931 - INFO - report: {'sharkdp__bat-1892': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['ignored_suffix_arg'], 'failure': []}, 'PASS_TO_PASS': {'success': [], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sharkdp__bat-1892: resolved: True
+2026-02-04 05:45:07,932 - INFO - Attempting to stop container sweb.eval.sharkdp__bat-1892.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:45:29,128 - INFO - Attempting to remove container sweb.eval.sharkdp__bat-1892.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:45:29,943 - INFO - Container sweb.eval.sharkdp__bat-1892.mini-v2-final-claude-4-5-opus removed.

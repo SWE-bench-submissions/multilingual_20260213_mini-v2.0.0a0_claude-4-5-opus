@@ -1,0 +1,64 @@
+diff --git a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+index ff59462eb..7207825fd 100644
+--- a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
++++ b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+@@ -90,6 +90,8 @@ where
+     let line_end = locator.full_line_end(script_start.end());
+     let rest = locator.after(line_end);
+     let mut end_offset = None;
++    // Track the first potential closing tag in case we don't find a definitive one
++    let mut first_closing_candidate = None;
+     let mut lines = UniversalNewlineIterator::with_offset(rest, line_end);
+ 
+     while let Some(line) = lines.next() {
+@@ -112,14 +114,36 @@ where
+             // > # """
+             // > # ///
+             // ````
+-            if lines.next().is_some_and(|line| is_valid_script_line(&line)) {
++            // Check what kind of line follows this `# ///`
++            let next_line = lines.next();
++            let next_line_starts_with_triple_slash = next_line.as_ref().is_some_and(|next| {
++                script_line_content(next).is_some_and(|c| c.starts_with("///"))
++            });
++            let next_line_is_valid_content = next_line
++                .as_ref()
++                .is_some_and(|next| script_line_content(next).is_some());
++
++            if !next_line_is_valid_content {
++                // Next line is not valid embedded content - this is definitely the closing tag
++                end_offset = Some(line.full_end());
++                break;
++            } else if next_line_starts_with_triple_slash {
++                // Next line continues with `# ///` - likely inside embedded content like C# XML comments
++                continue;
++            } else {
++                // Next line is valid but not `# ///` - save as a candidate closing tag but continue
++                // looking for a more definitive end or another `# ///`
++                if first_closing_candidate.is_none() {
++                    first_closing_candidate = Some(line.full_end());
++                }
+                 continue;
+             }
+-            end_offset = Some(line.full_end());
+-            break;
+         }
+     }
+ 
++    // Use the definitive end if found, otherwise fall back to the first candidate
++    let end_offset = end_offset.or(first_closing_candidate);
++
+     // > Unclosed blocks MUST be ignored.
+     let Some(end_offset) = end_offset else {
+         return false;
+@@ -152,10 +176,6 @@ fn script_line_content(line: &str) -> Option<&str> {
+     rest.strip_prefix(' ')
+ }
+ 
+-fn is_valid_script_line(line: &str) -> bool {
+-    script_line_content(line).is_some()
+-}
+-
+ /// Returns `true` if line contains an own-line comment.
+ fn is_own_line_comment(line: &str) -> bool {
+     for char in line.chars() {

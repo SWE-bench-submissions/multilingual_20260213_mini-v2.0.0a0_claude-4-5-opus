@@ -1,0 +1,12 @@
+diff --git a/src/uu/cp/src/cp.rs b/src/uu/cp/src/cp.rs
+index cce042bfa..ad660880d 100644
+--- a/src/uu/cp/src/cp.rs
++++ b/src/uu/cp/src/cp.rs
+@@ -678,6 +678,7 @@ pub fn uu_app() -> Command {
+             Arg::new(options::PATHS)
+                 .action(ArgAction::Append)
+                 .value_hint(clap::ValueHint::AnyPath)
++                .num_args(1..)
+                 .value_parser(ValueParser::os_string()),
+         )
+ }

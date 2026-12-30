@@ -1,0 +1,23 @@
+diff --git a/src/script_lua.c b/src/script_lua.c
+index eca21d60c..6d3c94a55 100644
+--- a/src/script_lua.c
++++ b/src/script_lua.c
+@@ -819,7 +819,17 @@ static robj **luaArgsToRedisArgv(lua_State *lua, int *argc, int *argv_len) {
+             /* We can't use lua_tolstring() for number -> string conversion
+              * since Lua uses a format specifier that loses precision. */
+             lua_Number num = lua_tonumber(lua,j+1);
+-            obj_len = fpconv_dtoa((double)num, dbuf);
++            /* Lua numbers that are integers might be formatted as floats
++             * (e.g. 1e+9 instead of 1000000000) causing issues for commands
++             * that expect integer arguments. Use ll2string if the number
++             * is a whole number within the range of long long. */
++            if (num == (lua_Number)((long long)num) &&
++                num >= (lua_Number)LLONG_MIN &&
++                num < (lua_Number)LLONG_MAX) {
++                obj_len = ll2string(dbuf, sizeof(dbuf), (long long)num);
++            } else {
++                obj_len = fpconv_dtoa((double)num, dbuf);
++            }
+             dbuf[obj_len] = '\0';
+             obj_s = dbuf;
+         } else {

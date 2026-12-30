@@ -1,0 +1,168 @@
+2026-02-04 05:33:51,044 - INFO - Creating container for micropython__micropython-10095...
+2026-02-04 05:33:58,594 - INFO - Container for micropython__micropython-10095 created: f74cf72a36436baa3bb4dbf7ac73d9028363e9943a1237589bb827cfbdf03b81
+2026-02-04 05:34:04,296 - INFO - Container for micropython__micropython-10095 started: f74cf72a36436baa3bb4dbf7ac73d9028363e9943a1237589bb827cfbdf03b81
+2026-02-04 05:34:04,296 - INFO - Intermediate patch for micropython__micropython-10095 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/micropython__micropython-10095/patch.diff, now applying to container...
+2026-02-04 05:34:05,199 - INFO - >>>>> Applied Patch:
+Checking patch py/runtime.c...
+Applied patch py/runtime.c cleanly.
+
+2026-02-04 05:34:09,151 - INFO - Git diff before:
+diff --git a/mpy-cross/main.c b/mpy-cross/main.c
+index fd326439f..23d818ea7 100644
+--- a/mpy-cross/main.c
++++ b/mpy-cross/main.c
+@@ -334,7 +334,7 @@ int main(int argc, char **argv) {
+     return main_(argc, argv);
+ }
+ 
+-uint mp_import_stat(const char *path) {
++mp_import_stat_t mp_import_stat(const char *path) {
+     (void)path;
+     return MP_IMPORT_STAT_NO_EXIST;
+ }
+diff --git a/py/runtime.c b/py/runtime.c
+index 23fae6041..2cfc9e7a5 100644
+--- a/py/runtime.c
++++ b/py/runtime.c
+@@ -711,6 +711,20 @@ mp_obj_t mp_call_method_n_kw(size_t n_args, size_t n_kw, const mp_obj_t *args) {
+     return mp_call_function_n_kw(args[0], n_args + adjust, n_kw, args + 2 - adjust);
+ }
+ 
++// Check for duplicate keys in kwargs and raise a TypeError if found.
++// args contains (key, value) pairs starting from args[kw_start] up to args[kw_end].
++STATIC void mp_call_args_check_duplicate_key(const mp_obj_t *args, size_t kw_start, size_t kw_end, mp_obj_t new_key) {
++    for (size_t k = kw_start; k < kw_end; k += 2) {
++        if (args[k] == new_key) {
++            #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
++            mp_raise_TypeError(MP_ERROR_TEXT("function got multiple values for argument"));
++            #else
++            mp_raise_msg_varg(&mp_type_TypeError, MP_ERROR_TEXT("function got multiple values for keyword argument '%q'"), MP_OBJ_QSTR_VALUE(new_key));
++            #endif
++        }
++    }
++}
++
+ // This function only needs to be exposed externally when in stackless mode.
+ #if !MICROPY_STACKLESS
+ STATIC
+@@ -861,6 +875,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+                         if (!mp_obj_is_qstr(key)) {
+                             key = mp_obj_str_intern_checked(key);
+                         }
++                        // check for duplicate keys
++                        mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, key);
+                         args2[args2_len++] = key;
+                         args2[args2_len++] = map->table[j].value;
+                     }
+@@ -893,6 +909,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+                     mp_load_method(kw_value, MP_QSTR___getitem__, dest);
+                     dest[2] = key;
+                     mp_obj_t value = mp_call_method_n_kw(1, 0, dest);
++                    // check for duplicate keys
++                    mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, key);
+ 
+                     // store the key/value pair in the argument array
+                     args2[args2_len++] = key;
+@@ -901,6 +919,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+             }
+         } else {
+             // normal kwarg
++            // check for duplicate keys
++            mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, kw_key);
+             assert(args2_len + 2 <= args2_alloc);
+             args2[args2_len++] = kw_key;
+             args2[args2_len++] = kw_value;
+2026-02-04 05:34:09,152 - INFO - Eval script for micropython__micropython-10095 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/micropython__micropython-10095/eval.sh; copying to container...
+2026-02-04 05:34:18,554 - INFO - Test runtime: 9.30 seconds
+2026-02-04 05:34:18,554 - INFO - Test output for micropython__micropython-10095 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/micropython__micropython-10095/test_output.txt
+2026-02-04 05:34:18,621 - INFO - Git diff after:
+diff --git a/mpy-cross/main.c b/mpy-cross/main.c
+index fd326439f..23d818ea7 100644
+--- a/mpy-cross/main.c
++++ b/mpy-cross/main.c
+@@ -334,7 +334,7 @@ int main(int argc, char **argv) {
+     return main_(argc, argv);
+ }
+ 
+-uint mp_import_stat(const char *path) {
++mp_import_stat_t mp_import_stat(const char *path) {
+     (void)path;
+     return MP_IMPORT_STAT_NO_EXIST;
+ }
+diff --git a/py/runtime.c b/py/runtime.c
+index 23fae6041..2cfc9e7a5 100644
+--- a/py/runtime.c
++++ b/py/runtime.c
+@@ -711,6 +711,20 @@ mp_obj_t mp_call_method_n_kw(size_t n_args, size_t n_kw, const mp_obj_t *args) {
+     return mp_call_function_n_kw(args[0], n_args + adjust, n_kw, args + 2 - adjust);
+ }
+ 
++// Check for duplicate keys in kwargs and raise a TypeError if found.
++// args contains (key, value) pairs starting from args[kw_start] up to args[kw_end].
++STATIC void mp_call_args_check_duplicate_key(const mp_obj_t *args, size_t kw_start, size_t kw_end, mp_obj_t new_key) {
++    for (size_t k = kw_start; k < kw_end; k += 2) {
++        if (args[k] == new_key) {
++            #if MICROPY_ERROR_REPORTING <= MICROPY_ERROR_REPORTING_TERSE
++            mp_raise_TypeError(MP_ERROR_TEXT("function got multiple values for argument"));
++            #else
++            mp_raise_msg_varg(&mp_type_TypeError, MP_ERROR_TEXT("function got multiple values for keyword argument '%q'"), MP_OBJ_QSTR_VALUE(new_key));
++            #endif
++        }
++    }
++}
++
+ // This function only needs to be exposed externally when in stackless mode.
+ #if !MICROPY_STACKLESS
+ STATIC
+@@ -861,6 +875,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+                         if (!mp_obj_is_qstr(key)) {
+                             key = mp_obj_str_intern_checked(key);
+                         }
++                        // check for duplicate keys
++                        mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, key);
+                         args2[args2_len++] = key;
+                         args2[args2_len++] = map->table[j].value;
+                     }
+@@ -893,6 +909,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+                     mp_load_method(kw_value, MP_QSTR___getitem__, dest);
+                     dest[2] = key;
+                     mp_obj_t value = mp_call_method_n_kw(1, 0, dest);
++                    // check for duplicate keys
++                    mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, key);
+ 
+                     // store the key/value pair in the argument array
+                     args2[args2_len++] = key;
+@@ -901,6 +919,8 @@ void mp_call_prepare_args_n_kw_var(bool have_self, size_t n_args_n_kw, const mp_
+             }
+         } else {
+             // normal kwarg
++            // check for duplicate keys
++            mp_call_args_check_duplicate_key(args2, pos_args_len, args2_len, kw_key);
+             assert(args2_len + 2 <= args2_alloc);
+             args2[args2_len++] = kw_key;
+             args2[args2_len++] = kw_value;
+diff --git a/tests/basics/fun_calldblstar.py b/tests/basics/fun_calldblstar.py
+index 4a503698f..0308f42bd 100644
+--- a/tests/basics/fun_calldblstar.py
++++ b/tests/basics/fun_calldblstar.py
+@@ -20,3 +20,13 @@ class A:
+ a = A()
+ a.f(1, **{'b':2})
+ a.f(1, **{'b':val for val in range(1)})
++
++# test for duplicate keys in **kwargs not allowed
++
++def f1(**kwargs):
++    print(kwargs)
++
++try:
++    f1(**{'a': 1, 'b': 2}, **{'b': 3, 'c': 4})
++except TypeError:
++    print('TypeError')
+2026-02-04 05:34:18,621 - INFO - Git diff changed after running eval script
+2026-02-04 05:34:18,621 - INFO - Grading answer for micropython__micropython-10095...
+2026-02-04 05:34:18,621 - INFO - report: {'micropython__micropython-10095': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['basics/fun_calldblstar.py'], 'failure': []}, 'PASS_TO_PASS': {'success': ['basics/fun_defargs.py', 'basics/fun1.py', 'basics/fun_defargs2.py', 'basics/fun2.py', 'basics/fun_error.py', 'basics/fun3.py', 'basics/fun_error2.py', 'basics/fun_annotations.py', 'basics/fun_globals.py', 'basics/fun_kwargs.py', 'basics/fun_calldblstar2.py', 'basics/fun_kwonly.py', 'basics/fun_calldblstar3.py', 'basics/fun_kwonlydef.py', 'basics/fun_calldblstar4.py', 'basics/fun_kwvarargs.py', 'basics/fun_callstar.py', 'basics/fun_largestate.py', 'basics/fun_callstardblstar.py', 'basics/fun_name.py', 'basics/fun_str.py', 'basics/fun_varargs.py'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for micropython__micropython-10095: resolved: True
+2026-02-04 05:34:18,621 - INFO - Attempting to stop container sweb.eval.micropython__micropython-10095.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:34:36,948 - INFO - Attempting to remove container sweb.eval.micropython__micropython-10095.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:34:38,769 - INFO - Container sweb.eval.micropython__micropython-10095.mini-v2-final-claude-4-5-opus removed.

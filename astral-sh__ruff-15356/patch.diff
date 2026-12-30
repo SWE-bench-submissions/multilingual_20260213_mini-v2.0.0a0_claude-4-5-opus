@@ -1,0 +1,35 @@
+diff --git a/crates/ruff_linter/src/rules/pycodestyle/rules/logical_lines/mod.rs b/crates/ruff_linter/src/rules/pycodestyle/rules/logical_lines/mod.rs
+index 9c4e1c0e5..2f4d4c093 100644
+--- a/crates/ruff_linter/src/rules/pycodestyle/rules/logical_lines/mod.rs
++++ b/crates/ruff_linter/src/rules/pycodestyle/rules/logical_lines/mod.rs
+@@ -524,16 +524,26 @@ impl DefinitionState {
+     }
+ 
+     fn visit_token_kind(&mut self, token_kind: TokenKind) {
+-        let type_params_state_mut = match self {
+-            Self::InClass(type_params_state)
+-            | Self::InFunction(type_params_state)
+-            | Self::InTypeAlias(type_params_state) => type_params_state,
++        let (type_params_state_mut, is_type_alias) = match self {
++            Self::InClass(type_params_state) | Self::InFunction(type_params_state) => {
++                (type_params_state, false)
++            }
++            Self::InTypeAlias(type_params_state) => (type_params_state, true),
+             Self::NotInDefinition => return,
+         };
+         match token_kind {
+             TokenKind::Lpar if type_params_state_mut.before_type_params() => {
+                 *type_params_state_mut = TypeParamsState::TypeParamsEnded;
+             }
++            // For type alias statements like `type MyType = Annotated[...]`,
++            // the `=` sign marks the end of (potential) type params.
++            // This prevents `[` in the type alias value from being
++            // misinterpreted as the start of type params.
++            TokenKind::Equal
++                if is_type_alias && type_params_state_mut.before_type_params() =>
++            {
++                *type_params_state_mut = TypeParamsState::TypeParamsEnded;
++            }
+             TokenKind::Lsqb => match type_params_state_mut {
+                 TypeParamsState::TypeParamsEnded => {}
+                 TypeParamsState::BeforeTypeParams => {

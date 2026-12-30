@@ -1,0 +1,46 @@
+diff --git a/src/t_stream.c b/src/t_stream.c
+index 478d75c5c..991d47823 100644
+--- a/src/t_stream.c
++++ b/src/t_stream.c
+@@ -1406,8 +1406,11 @@ int streamRangeHasTombstones(stream *s, streamID *start, streamID *end) {
+     }
+ 
+     if (streamCompareID(&s->first_id,&s->max_deleted_entry_id) > 0) {
+-        /* The latest tombstone is before the first entry. */
+-        return 0;
++        /* The latest tombstone is before the first entry.
++         * Only skip the range check if start is also after max_deleted_entry_id. */
++        if (start && streamCompareID(start, &s->max_deleted_entry_id) > 0) {
++            return 0;
++        }
+     }
+ 
+     if (start) {
+@@ -1513,8 +1516,11 @@ long long streamEstimateDistanceFromFirstEverEntry(stream *s, streamID *id) {
+ 
+     int cmp_id_first = streamCompareID(id,&s->first_id);
+     int cmp_xdel_first = streamCompareID(&s->max_deleted_entry_id,&s->first_id);
+-    if (streamIDEqZero(&s->max_deleted_entry_id) || cmp_xdel_first < 0) {
+-        /* There's definitely no fragmentation ahead. */
++    int cmp_id_xdel = streamCompareID(id,&s->max_deleted_entry_id);
++    if (streamIDEqZero(&s->max_deleted_entry_id) ||
++        (cmp_xdel_first < 0 && cmp_id_xdel >= 0)) {
++        /* There's definitely no fragmentation ahead, either because there are
++         * no tombstones, or all tombstones are at or before id and before first_id. */
+         if (cmp_id_first < 0) {
+             /* Return the estimated counter. */
+             return s->entries_added - s->length;
+@@ -1684,9 +1690,10 @@ size_t streamReplyWithRange(client *c, stream *s, streamID *start, streamID *end
+     while(streamIteratorGetID(&si,&id,&numfields)) {
+         /* Update the group last_id if needed. */
+         if (group && streamCompareID(&id,&group->last_id) > 0) {
+-            if (group->entries_read != SCG_INVALID_ENTRIES_READ && !streamRangeHasTombstones(s,&id,NULL)) {
+-                /* A valid counter and no future tombstones mean we can 
+-                 * increment the read counter to keep tracking the group's
++            if (group->entries_read != SCG_INVALID_ENTRIES_READ && !streamRangeHasTombstones(s,&group->last_id,&id)) {
++                /* A valid counter and target entry that's one away from last_id
++                 * (checked by !streamRangeHasTombstones) mean we can increment
++                 * the read counter to keep tracking the group's
+                  * progress. */
+                 group->entries_read++;
+             } else if (s->entries_added) {

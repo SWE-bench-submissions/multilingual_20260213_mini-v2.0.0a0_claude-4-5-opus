@@ -1,0 +1,119 @@
+2026-02-04 05:33:09,960 - INFO - Creating container for jqlang__jq-2839...
+2026-02-04 05:33:13,017 - INFO - Container for jqlang__jq-2839 created: 3c1a3ba573266dfd406afac9209ac72b6656e7eb71220543dc5143e5cf6ab5dc
+2026-02-04 05:33:16,716 - INFO - Container for jqlang__jq-2839 started: 3c1a3ba573266dfd406afac9209ac72b6656e7eb71220543dc5143e5cf6ab5dc
+2026-02-04 05:33:16,755 - INFO - Intermediate patch for jqlang__jq-2839 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/jqlang__jq-2839/patch.diff, now applying to container...
+2026-02-04 05:33:17,017 - INFO - >>>>> Applied Patch:
+Checking patch src/jv.c...
+Applied patch src/jv.c cleanly.
+
+2026-02-04 05:33:18,235 - INFO - Git diff before:
+diff --git a/modules/oniguruma b/modules/oniguruma
+--- a/modules/oniguruma
++++ b/modules/oniguruma
+@@ -1 +1 @@
+-Subproject commit d2f1a14ced5d5d461acac0da0d477ab240a7ab5f
++Subproject commit d2f1a14ced5d5d461acac0da0d477ab240a7ab5f-dirty
+diff --git a/src/jv.c b/src/jv.c
+index ddc2948..d9128ae 100644
+--- a/src/jv.c
++++ b/src/jv.c
+@@ -747,10 +747,37 @@ int jvp_number_cmp(jv a, jv b) {
+ 
+ #ifdef USE_DECNUM
+   if (JVP_HAS_FLAGS(a, JVP_FLAGS_NUMBER_LITERAL) && JVP_HAS_FLAGS(b, JVP_FLAGS_NUMBER_LITERAL)) {
++    decNumber *dec_a = jvp_dec_number_ptr(a);
++    decNumber *dec_b = jvp_dec_number_ptr(b);
++
++    // decNumberCompare can overflow when computing exponent differences
++    // for numbers with vastly different exponents. Check if the exponent
++    // difference could overflow INT32 and handle it without calling
++    // decNumberCompare. This only affects non-special, non-zero numbers.
++    if (!decNumberIsSpecial(dec_a) && !decNumberIsSpecial(dec_b) &&
++        !decNumberIsZero(dec_a) && !decNumberIsZero(dec_b)) {
++      int32_t exp_a = dec_a->exponent;
++      int32_t exp_b = dec_b->exponent;
++      // Check if exponent difference would overflow:
++      // overflow occurs if one exponent is positive and the other is
++      // very negative (less than INT32_MIN/2), since the difference
++      // could exceed INT32_MAX.
++      if ((exp_a > 0 && exp_b < INT32_MIN/2) || (exp_b > 0 && exp_a < INT32_MIN/2)) {
++        // Exponents are vastly different - compare by sign and exponent
++        int sign_a = decNumberIsNegative(dec_a) ? -1 : 1;
++        int sign_b = decNumberIsNegative(dec_b) ? -1 : 1;
++        if (sign_a != sign_b)
++          return sign_a > sign_b ? 1 : -1;
++        // Same sign: larger exponent means larger magnitude
++        int exp_cmp = (exp_a > exp_b) ? 1 : -1;
++        return sign_a > 0 ? exp_cmp : -exp_cmp;
++      }
++    }
++
+     decNumber res;
+     decNumberCompare(&res,
+-                     jvp_dec_number_ptr(a),
+-                     jvp_dec_number_ptr(b),
++                     dec_a,
++                     dec_b,
+                      DEC_CONTEXT()
+                      );
+     if (decNumberIsZero(&res)) {
+2026-02-04 05:33:18,236 - INFO - Eval script for jqlang__jq-2839 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/jqlang__jq-2839/eval.sh; copying to container...
+2026-02-04 05:34:15,748 - INFO - Test runtime: 57.45 seconds
+2026-02-04 05:34:15,748 - INFO - Test output for jqlang__jq-2839 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/jqlang__jq-2839/test_output.txt
+2026-02-04 05:34:15,802 - INFO - Git diff after:
+diff --git a/modules/oniguruma b/modules/oniguruma
+--- a/modules/oniguruma
++++ b/modules/oniguruma
+@@ -1 +1 @@
+-Subproject commit d2f1a14ced5d5d461acac0da0d477ab240a7ab5f
++Subproject commit d2f1a14ced5d5d461acac0da0d477ab240a7ab5f-dirty
+diff --git a/src/jv.c b/src/jv.c
+index ddc2948..d9128ae 100644
+--- a/src/jv.c
++++ b/src/jv.c
+@@ -747,10 +747,37 @@ int jvp_number_cmp(jv a, jv b) {
+ 
+ #ifdef USE_DECNUM
+   if (JVP_HAS_FLAGS(a, JVP_FLAGS_NUMBER_LITERAL) && JVP_HAS_FLAGS(b, JVP_FLAGS_NUMBER_LITERAL)) {
++    decNumber *dec_a = jvp_dec_number_ptr(a);
++    decNumber *dec_b = jvp_dec_number_ptr(b);
++
++    // decNumberCompare can overflow when computing exponent differences
++    // for numbers with vastly different exponents. Check if the exponent
++    // difference could overflow INT32 and handle it without calling
++    // decNumberCompare. This only affects non-special, non-zero numbers.
++    if (!decNumberIsSpecial(dec_a) && !decNumberIsSpecial(dec_b) &&
++        !decNumberIsZero(dec_a) && !decNumberIsZero(dec_b)) {
++      int32_t exp_a = dec_a->exponent;
++      int32_t exp_b = dec_b->exponent;
++      // Check if exponent difference would overflow:
++      // overflow occurs if one exponent is positive and the other is
++      // very negative (less than INT32_MIN/2), since the difference
++      // could exceed INT32_MAX.
++      if ((exp_a > 0 && exp_b < INT32_MIN/2) || (exp_b > 0 && exp_a < INT32_MIN/2)) {
++        // Exponents are vastly different - compare by sign and exponent
++        int sign_a = decNumberIsNegative(dec_a) ? -1 : 1;
++        int sign_b = decNumberIsNegative(dec_b) ? -1 : 1;
++        if (sign_a != sign_b)
++          return sign_a > sign_b ? 1 : -1;
++        // Same sign: larger exponent means larger magnitude
++        int exp_cmp = (exp_a > exp_b) ? 1 : -1;
++        return sign_a > 0 ? exp_cmp : -exp_cmp;
++      }
++    }
++
+     decNumber res;
+     decNumberCompare(&res,
+-                     jvp_dec_number_ptr(a),
+-                     jvp_dec_number_ptr(b),
++                     dec_a,
++                     dec_b,
+                      DEC_CONTEXT()
+                      );
+     if (decNumberIsZero(&res)) {
+2026-02-04 05:34:15,802 - INFO - Grading answer for jqlang__jq-2839...
+2026-02-04 05:34:15,803 - INFO - report: {'jqlang__jq-2839': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/jqtest'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_utf8', 'test_syntax', 'test_options', 'testc', 'testcu', 'test_regset', 'test_back', 'encode', 'listcap', 'names', 'simple', 'sql', 'syntax', 'user_property', 'callout', 'echo', 'count', 'bug_fix', 'regset', 'scan', 'callback_each_match', 'tests/optionaltest', 'tests/mantest', 'tests/onigtest', 'tests/shtest', 'tests/utf8test', 'tests/base64test'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for jqlang__jq-2839: resolved: True
+2026-02-04 05:34:15,803 - INFO - Attempting to stop container sweb.eval.jqlang__jq-2839.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:34:32,705 - INFO - Attempting to remove container sweb.eval.jqlang__jq-2839.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:34:33,888 - INFO - Container sweb.eval.jqlang__jq-2839.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,76 @@
+diff --git a/crates/nu-command/src/filesystem/ls.rs b/crates/nu-command/src/filesystem/ls.rs
+index 807e4f340..883d100c2 100644
+--- a/crates/nu-command/src/filesystem/ls.rs
++++ b/crates/nu-command/src/filesystem/ls.rs
+@@ -404,6 +404,7 @@ fn ls_for_one_pattern(
+             match display_name {
+                 Ok(name) => {
+                     let entry = dir_entry_dict(
++                        full_paths,
+                         &path,
+                         &name,
+                         metadata.as_ref(),
+@@ -514,6 +515,7 @@ pub fn get_file_type(md: &std::fs::Metadata, display_name: &str, use_mime_type:
+ 
+ #[allow(clippy::too_many_arguments)]
+ pub(crate) fn dir_entry_dict(
++    full_paths: bool,
+     filename: &std::path::Path, // absolute path
+     display_name: &str,         // file name to be displayed
+     metadata: Option<&std::fs::Metadata>,
+@@ -526,6 +528,7 @@ pub(crate) fn dir_entry_dict(
+     #[cfg(windows)]
+     if metadata.is_none() {
+         return Ok(windows_helper::dir_entry_dict_windows_fallback(
++            full_paths,
+             filename,
+             display_name,
+             span,
+@@ -551,7 +554,18 @@ pub(crate) fn dir_entry_dict(
+                 "target",
+                 if md.file_type().is_symlink() {
+                     if let Ok(path_to_link) = filename.read_link() {
+-                        Value::string(path_to_link.to_string_lossy(), span)
++                        // If `full_paths` is set, and `path_to_link` is relative,
++                        // resolve it relative to the symlink's parent directory
++                        let symlink_target_path = if full_paths && path_to_link.is_relative() {
++                            if let Some(parent) = filename.parent() {
++                                parent.join(&path_to_link)
++                            } else {
++                                path_to_link
++                            }
++                        } else {
++                            path_to_link
++                        };
++                        Value::string(symlink_target_path.to_string_lossy(), span)
+                     } else {
+                         Value::string("Could not obtain target file's path", span)
+                     }
+@@ -741,6 +755,7 @@ mod windows_helper {
+     /// dir_entry_dict depends on metadata, but that can't be retrieved for some Windows system files:
+     /// https://github.com/rust-lang/rust/issues/96980
+     pub fn dir_entry_dict_windows_fallback(
++        full_paths: bool,
+         filename: &Path,
+         display_name: &str,
+         span: Span,
+@@ -771,7 +786,18 @@ mod windows_helper {
+                 "target",
+                 if is_symlink(&find_data) {
+                     if let Ok(path_to_link) = filename.read_link() {
+-                        Value::string(path_to_link.to_string_lossy(), span)
++                        // If `full_paths` is set, and `path_to_link` is relative,
++                        // resolve it relative to the symlink's parent directory
++                        let symlink_target_path = if full_paths && path_to_link.is_relative() {
++                            if let Some(parent) = filename.parent() {
++                                parent.join(&path_to_link)
++                            } else {
++                                path_to_link
++                            }
++                        } else {
++                            path_to_link
++                        };
++                        Value::string(symlink_target_path.to_string_lossy(), span)
+                     } else {
+                         Value::string("Could not obtain target file's path", span)
+                     }

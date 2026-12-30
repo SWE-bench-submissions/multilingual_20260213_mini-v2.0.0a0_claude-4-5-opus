@@ -1,0 +1,131 @@
+2026-02-04 05:25:39,541 - INFO - Creating container for fmtlib__fmt-3158...
+2026-02-04 05:25:42,968 - INFO - Container for fmtlib__fmt-3158 created: 2e9d64b9c291e513c7cde8d927487cc539f2853d950507b553cbfe1620a5fffb
+2026-02-04 05:25:43,705 - INFO - Container for fmtlib__fmt-3158 started: 2e9d64b9c291e513c7cde8d927487cc539f2853d950507b553cbfe1620a5fffb
+2026-02-04 05:25:43,705 - INFO - Intermediate patch for fmtlib__fmt-3158 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fmtlib__fmt-3158/patch.diff, now applying to container...
+2026-02-04 05:25:43,930 - INFO - >>>>> Applied Patch:
+Checking patch include/fmt/core.h...
+Checking patch include/fmt/ranges.h...
+Applied patch include/fmt/core.h cleanly.
+Applied patch include/fmt/ranges.h cleanly.
+
+2026-02-04 05:25:44,020 - INFO - Git diff before:
+diff --git a/include/fmt/core.h b/include/fmt/core.h
+index 5f44a974..f06047d7 100644
+--- a/include/fmt/core.h
++++ b/include/fmt/core.h
+@@ -1437,7 +1437,7 @@ template <typename Context> struct arg_mapper {
+   }
+   template <typename T,
+             FMT_ENABLE_IF(
+-                std::is_convertible<T, basic_string_view<char_type>>::value &&
++                std::is_convertible<const T&, basic_string_view<char_type>>::value &&
+                 !is_string<T>::value && !has_formatter<T, Context>::value &&
+                 !has_fallback_formatter<T, char_type>::value)>
+   FMT_CONSTEXPR FMT_INLINE auto map(const T& val)
+@@ -1446,8 +1446,8 @@ template <typename Context> struct arg_mapper {
+   }
+   template <typename T,
+             FMT_ENABLE_IF(
+-                std::is_convertible<T, std_string_view<char_type>>::value &&
+-                !std::is_convertible<T, basic_string_view<char_type>>::value &&
++                std::is_convertible<const T&, std_string_view<char_type>>::value &&
++                !std::is_convertible<const T&, basic_string_view<char_type>>::value &&
+                 !is_string<T>::value && !has_formatter<T, Context>::value &&
+                 !has_fallback_formatter<T, char_type>::value)>
+   FMT_CONSTEXPR FMT_INLINE auto map(const T& val)
+diff --git a/include/fmt/ranges.h b/include/fmt/ranges.h
+index 2105a668..19f6a206 100644
+--- a/include/fmt/ranges.h
++++ b/include/fmt/ranges.h
+@@ -57,7 +57,7 @@ template <typename T> class is_std_string_like {
+  public:
+   static constexpr const bool value =
+       is_string<T>::value ||
+-      std::is_convertible<T, std_string_view<char>>::value ||
++      std::is_convertible<const T&, std_string_view<char>>::value ||
+       !std::is_void<decltype(check<T>(nullptr))>::value;
+ };
+ 
+@@ -289,7 +289,7 @@ auto write_range_entry(OutputIt out, basic_string_view<Char> str) -> OutputIt {
+ }
+ 
+ template <typename Char, typename OutputIt, typename T,
+-          FMT_ENABLE_IF(std::is_convertible<T, std_string_view<char>>::value)>
++          FMT_ENABLE_IF(std::is_convertible<const T&, std_string_view<char>>::value)>
+ inline auto write_range_entry(OutputIt out, const T& str) -> OutputIt {
+   auto sv = std_string_view<Char>(str);
+   return write_range_entry<Char>(out, basic_string_view<Char>(sv));
+@@ -377,7 +377,7 @@ template <typename T, typename Char> struct is_range {
+   static constexpr const bool value =
+       detail::is_range_<T>::value && !detail::is_std_string_like<T>::value &&
+       !std::is_convertible<T, std::basic_string<Char>>::value &&
+-      !std::is_convertible<T, detail::std_string_view<Char>>::value;
++      !std::is_convertible<const T&, detail::std_string_view<Char>>::value;
+ };
+ 
+ namespace detail {
+2026-02-04 05:25:44,021 - INFO - Eval script for fmtlib__fmt-3158 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fmtlib__fmt-3158/eval.sh; copying to container...
+2026-02-04 05:25:54,575 - INFO - Test runtime: 10.52 seconds
+2026-02-04 05:25:54,575 - INFO - Test output for fmtlib__fmt-3158 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fmtlib__fmt-3158/test_output.txt
+2026-02-04 05:25:54,620 - INFO - Git diff after:
+diff --git a/include/fmt/core.h b/include/fmt/core.h
+index 5f44a974..f06047d7 100644
+--- a/include/fmt/core.h
++++ b/include/fmt/core.h
+@@ -1437,7 +1437,7 @@ template <typename Context> struct arg_mapper {
+   }
+   template <typename T,
+             FMT_ENABLE_IF(
+-                std::is_convertible<T, basic_string_view<char_type>>::value &&
++                std::is_convertible<const T&, basic_string_view<char_type>>::value &&
+                 !is_string<T>::value && !has_formatter<T, Context>::value &&
+                 !has_fallback_formatter<T, char_type>::value)>
+   FMT_CONSTEXPR FMT_INLINE auto map(const T& val)
+@@ -1446,8 +1446,8 @@ template <typename Context> struct arg_mapper {
+   }
+   template <typename T,
+             FMT_ENABLE_IF(
+-                std::is_convertible<T, std_string_view<char_type>>::value &&
+-                !std::is_convertible<T, basic_string_view<char_type>>::value &&
++                std::is_convertible<const T&, std_string_view<char_type>>::value &&
++                !std::is_convertible<const T&, basic_string_view<char_type>>::value &&
+                 !is_string<T>::value && !has_formatter<T, Context>::value &&
+                 !has_fallback_formatter<T, char_type>::value)>
+   FMT_CONSTEXPR FMT_INLINE auto map(const T& val)
+diff --git a/include/fmt/ranges.h b/include/fmt/ranges.h
+index 2105a668..19f6a206 100644
+--- a/include/fmt/ranges.h
++++ b/include/fmt/ranges.h
+@@ -57,7 +57,7 @@ template <typename T> class is_std_string_like {
+  public:
+   static constexpr const bool value =
+       is_string<T>::value ||
+-      std::is_convertible<T, std_string_view<char>>::value ||
++      std::is_convertible<const T&, std_string_view<char>>::value ||
+       !std::is_void<decltype(check<T>(nullptr))>::value;
+ };
+ 
+@@ -289,7 +289,7 @@ auto write_range_entry(OutputIt out, basic_string_view<Char> str) -> OutputIt {
+ }
+ 
+ template <typename Char, typename OutputIt, typename T,
+-          FMT_ENABLE_IF(std::is_convertible<T, std_string_view<char>>::value)>
++          FMT_ENABLE_IF(std::is_convertible<const T&, std_string_view<char>>::value)>
+ inline auto write_range_entry(OutputIt out, const T& str) -> OutputIt {
+   auto sv = std_string_view<Char>(str);
+   return write_range_entry<Char>(out, basic_string_view<Char>(sv));
+@@ -377,7 +377,7 @@ template <typename T, typename Char> struct is_range {
+   static constexpr const bool value =
+       detail::is_range_<T>::value && !detail::is_std_string_like<T>::value &&
+       !std::is_convertible<T, std::basic_string<Char>>::value &&
+-      !std::is_convertible<T, detail::std_string_view<Char>>::value;
++      !std::is_convertible<const T&, detail::std_string_view<Char>>::value;
+ };
+ 
+ namespace detail {
+2026-02-04 05:25:54,620 - INFO - Grading answer for fmtlib__fmt-3158...
+2026-02-04 05:25:54,620 - INFO - report: {'fmtlib__fmt-3158': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['ranges_test.format_vector']}, 'PASS_TO_PASS': {'success': ['ranges_test.format_array', 'ranges_test.format_2d_array', 'ranges_test.format_array_of_literals', 'ranges_test.format_vector2', 'ranges_test.format_map', 'ranges_test.format_set', 'ranges_test.format_adl_begin_end', 'ranges_test.format_pair', 'ranges_test.format_tuple', 'ranges_test.format_struct', 'ranges_test.format_to', 'ranges_test.path_like', 'ranges_test.range', 'ranges_test.enum_range', 'ranges_test.unformattable_range', 'ranges_test.join_tuple', 'ranges_test.join_initializer_list', 'ranges_test.join_sentinel', 'ranges_test.join_range', 'ranges_test.is_printable', 'ranges_test.escape_string', 'ranges_test.range_of_range_of_mixed_const', 'ranges_test.vector_char', 'ranges_odr_test.format_vector'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for fmtlib__fmt-3158: resolved: False
+2026-02-04 05:25:54,620 - INFO - Attempting to stop container sweb.eval.fmtlib__fmt-3158.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:26:11,336 - INFO - Attempting to remove container sweb.eval.fmtlib__fmt-3158.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:26:11,831 - INFO - Container sweb.eval.fmtlib__fmt-3158.mini-v2-final-claude-4-5-opus removed.

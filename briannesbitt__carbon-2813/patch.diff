@@ -1,0 +1,38 @@
+diff --git a/src/Carbon/FactoryImmutable.php b/src/Carbon/FactoryImmutable.php
+index 715f5e78..b7c7098b 100644
+--- a/src/Carbon/FactoryImmutable.php
++++ b/src/Carbon/FactoryImmutable.php
+@@ -12,6 +12,8 @@
+ namespace Carbon;
+ 
+ use Closure;
++use DateTimeImmutable;
++use Psr\Clock\ClockInterface;
+ 
+ /**
+  * A factory to generate CarbonImmutable instances with common settings.
+@@ -237,7 +239,23 @@ use Closure;
+  *
+  * </autodoc>
+  */
+-class FactoryImmutable extends Factory
++class FactoryImmutable extends Factory implements ClockInterface
+ {
+     protected $className = CarbonImmutable::class;
++
++    /**
++     * Get a Carbon instance for the current date and time.
++     *
++     * @param \DateTimeZone|string|int|null $tz
++     *
++     * @return CarbonImmutable
++     */
++    public function now($tz = null): DateTimeImmutable
++    {
++        $className = $this->className;
++
++        $date = $className::now($tz);
++
++        return $this->settings ? $date->settings($this->settings) : $date;
++    }
+ }

@@ -1,0 +1,73 @@
+diff --git a/src/core/lombok/eclipse/handlers/HandleNonNull.java b/src/core/lombok/eclipse/handlers/HandleNonNull.java
+index 365eef33..80b2d0e3 100644
+--- a/src/core/lombok/eclipse/handlers/HandleNonNull.java
++++ b/src/core/lombok/eclipse/handlers/HandleNonNull.java
+@@ -221,9 +221,21 @@ public class HandleNonNull extends EclipseAnnotationHandler<NonNull> {
+ 		// As we need both for @NonNull we reset the handled flag during diet parse.
+ 		
+ 		if (!annotationNode.isCompleteParse()) {
++			EclipseNode fieldNode = null;
+ 			if (annotationNode.up().getKind() == Kind.FIELD) {
++				fieldNode = annotationNode.up();
++			} else if (annotationNode.up().getKind() == Kind.TYPE_USE) {
++				// Handle TYPE_USE annotations on record fields (e.g., byte @NonNull[] bytes)
++				EclipseNode typeNode = annotationNode.directUp();
++				EclipseNode potentialFieldNode = typeNode.directUp();
++				if (potentialFieldNode.getKind() == Kind.FIELD) {
++					fieldNode = potentialFieldNode;
++				}
++			}
++			
++			if (fieldNode != null) {
+ 				//Check if this is a record and we need to generate the compact form constructor.
+-				EclipseNode typeNode = annotationNode.up().up();
++				EclipseNode typeNode = fieldNode.up();
+ 				if (typeNode.getKind() == Kind.TYPE) {
+ 					if (isRecord(typeNode)) {
+ 						addCompactConstructorIfNeeded(typeNode, annotationNode);
+@@ -303,6 +315,22 @@ public class HandleNonNull extends EclipseAnnotationHandler<NonNull> {
+ 			return;
+ 		}
+ 		
++		if (paramNode.getKind() == Kind.FIELD) {
++			// Handle TYPE_USE annotations on record fields (e.g., byte @NonNull[] bytes)
++			EclipseNode fieldNode = paramNode;
++			EclipseNode typeNode = fieldNode.up();
++			
++			if (isRecord(typeNode)) {
++				EclipseNode compactConstructor = findCompactConstructor(typeNode);
++				
++				if (compactConstructor != null) {
++					addNullCheckIfNeeded((AbstractMethodDeclaration) compactConstructor.get(), (AbstractVariableDeclaration) fieldNode.get(), annotationNode);
++					compactConstructor.up().rebuild();
++				}
++			}
++			return;
++		}
++		
+ 		try {
+ 			param = (Argument) paramNode.get();
+ 			declaration = (AbstractMethodDeclaration) paramNode.up().get();
+diff --git a/src/core/lombok/javac/handlers/HandleNonNull.java b/src/core/lombok/javac/handlers/HandleNonNull.java
+index 271bedbb..8c37d327 100644
+--- a/src/core/lombok/javac/handlers/HandleNonNull.java
++++ b/src/core/lombok/javac/handlers/HandleNonNull.java
+@@ -257,6 +257,18 @@ public class HandleNonNull extends JavacAnnotationHandler<NonNull> {
+ 			return;
+ 		}
+ 		
++		if (paramNode.getKind() == Kind.FIELD) {
++			// Handle TYPE_USE annotations on record fields (e.g., byte @NonNull[] bytes)
++			JCVariableDecl fDecl = (JCVariableDecl) paramNode.get();
++			if ((fDecl.mods.flags & RECORD) != 0) {
++				List<JCMethodDecl> compactConstructors = addCompactConstructorIfNeeded(paramNode.up(), annotationNode);
++				for (JCMethodDecl ctr : compactConstructors) {
++					addNullCheckIfNeeded(ctr, paramNode, annotationNode);
++				}
++			}
++			return;
++		}
++		
+ 		if (paramNode.getKind() != Kind.ARGUMENT) return;
+ 		try {
+ 			declaration = (JCMethodDecl) paramNode.up().get();

@@ -1,0 +1,205 @@
+2026-02-04 05:39:02,265 - INFO - Creating container for projectlombok__lombok-3674...
+2026-02-04 05:39:04,988 - INFO - Container for projectlombok__lombok-3674 created: 7b99802d6c2d43df175b523769d9aa4361e25795e0599fd4c8946835fa59dccf
+2026-02-04 05:39:05,562 - INFO - Container for projectlombok__lombok-3674 started: 7b99802d6c2d43df175b523769d9aa4361e25795e0599fd4c8946835fa59dccf
+2026-02-04 05:39:05,562 - INFO - Intermediate patch for projectlombok__lombok-3674 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3674/patch.diff, now applying to container...
+2026-02-04 05:39:05,731 - INFO - >>>>> Applied Patch:
+Checking patch src/core/lombok/eclipse/handlers/HandleStandardException.java...
+Checking patch src/core/lombok/javac/handlers/HandleStandardException.java...
+Applied patch src/core/lombok/eclipse/handlers/HandleStandardException.java cleanly.
+Applied patch src/core/lombok/javac/handlers/HandleStandardException.java cleanly.
+
+2026-02-04 05:39:06,026 - INFO - Git diff before:
+diff --git a/buildScripts/tests.ant.xml b/buildScripts/tests.ant.xml
+index 8f7023db..5fb119eb 100644
+--- a/buildScripts/tests.ant.xml
++++ b/buildScripts/tests.ant.xml
+@@ -351,4 +351,16 @@ This buildfile is part of projectlombok.org. It takes care of compiling and runn
+ 	
+ 	<target name="test" depends="test.javacCurrent, test.eclipse-202212" description="runs the tests against the default JVM, javac, and eclipse" />
+ 	<target name="test.broad" depends="test.javac8, test.javac17, test.javac20, test.eclipse-oxygen, test.eclipse-202212, test.eclipse-202006-jdk8" description="runs the tests against the default JVM, javac, and eclipse" />
++<target name="test.instance" depends="test.compile, test.formatter.compile" description="Runs test cases for the swe-bench instance">
++      <junit printsummary="yes" fork="true" forkmode="once" haltonfailure="no">
++        <formatter classname="lombok.ant.SimpleTestFormatter" usefile="false" unless="tests.quiet" />
++        <classpath location="build/ant" />
++        <classpath refid="cp.test" />
++        <classpath refid="cp.stripe" />
++        <classpath refid="packing.basedirs.path" />
++        <classpath location="build/tests" />
++        <classpath location="build/teststubs" />
++        <test name="lombok.transform.TestWithDelombok" />
++      </junit>
++    </target>
+ </project>
+diff --git a/src/core/lombok/eclipse/handlers/HandleStandardException.java b/src/core/lombok/eclipse/handlers/HandleStandardException.java
+index def6e495..bb412c33 100755
+--- a/src/core/lombok/eclipse/handlers/HandleStandardException.java
++++ b/src/core/lombok/eclipse/handlers/HandleStandardException.java
+@@ -68,21 +68,33 @@ public class HandleStandardException extends EclipseAnnotationHandler<StandardEx
+ 	
+ 	private void generateNoArgsConstructor(EclipseNode typeNode, AccessLevel level, EclipseNode source) {
+ 		if (hasConstructor(typeNode) != MemberExistsResult.NOT_EXISTS) return;
+-		int pS = source.get().sourceStart, pE = source.get().sourceEnd;
++		ASTNode sourceNode = source.get();
++		int pS = sourceNode.sourceStart, pE = sourceNode.sourceEnd;
++		long p = (long) pS << 32 | pE;
+ 		
+ 		ExplicitConstructorCall explicitCall = new ExplicitConstructorCall(ExplicitConstructorCall.This);
+-		explicitCall.arguments = new Expression[] {new NullLiteral(pS, pE), new NullLiteral(pS, pE)};
++		TypeReference stringType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_STRING, new long[] {p, p, p});
++		TypeReference throwableType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_THROWABLE, new long[] {p, p, p});
++		explicitCall.arguments = new Expression[] {
++			makeCastExpression(new NullLiteral(pS, pE), stringType, sourceNode),
++			makeCastExpression(new NullLiteral(pS, pE), throwableType, sourceNode)
++		};
+ 		ConstructorDeclaration constructor = createConstructor(level, typeNode, false, false, source, explicitCall, null);
+ 		injectMethod(typeNode, constructor);
+ 	}
+ 	
+ 	private void generateMsgOnlyConstructor(EclipseNode typeNode, AccessLevel level, EclipseNode source) {
+ 		if (hasConstructor(typeNode, String.class) != MemberExistsResult.NOT_EXISTS) return;
+-		int pS = source.get().sourceStart, pE = source.get().sourceEnd;
++		ASTNode sourceNode = source.get();
++		int pS = sourceNode.sourceStart, pE = sourceNode.sourceEnd;
+ 		long p = (long) pS << 32 | pE;
+ 		
+ 		ExplicitConstructorCall explicitCall = new ExplicitConstructorCall(ExplicitConstructorCall.This);
+-		explicitCall.arguments = new Expression[] {new SingleNameReference(MESSAGE, p), new NullLiteral(pS, pE)};
++		TypeReference throwableType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_THROWABLE, new long[] {p, p, p});
++		explicitCall.arguments = new Expression[] {
++			new SingleNameReference(MESSAGE, p),
++			makeCastExpression(new NullLiteral(pS, pE), throwableType, sourceNode)
++		};
+ 		ConstructorDeclaration constructor = createConstructor(level, typeNode, true, false, source, explicitCall, null);
+ 		injectMethod(typeNode, constructor);
+ 	}
+diff --git a/src/core/lombok/javac/handlers/HandleStandardException.java b/src/core/lombok/javac/handlers/HandleStandardException.java
+index dd764233..23358244 100644
+--- a/src/core/lombok/javac/handlers/HandleStandardException.java
++++ b/src/core/lombok/javac/handlers/HandleStandardException.java
+@@ -81,7 +81,11 @@ public class HandleStandardException extends JavacAnnotationHandler<StandardExce
+ 		if (hasConstructor(typeNode) != MemberExistsResult.NOT_EXISTS) return;
+ 		JavacTreeMaker maker = typeNode.getTreeMaker();
+ 		
+-		List<JCExpression> args = List.<JCExpression>of(maker.Literal(CTC_BOT, null), maker.Literal(CTC_BOT, null));
++		JCExpression stringType = genJavaLangTypeRef(typeNode, "String");
++		JCExpression throwableType = genJavaLangTypeRef(typeNode, "Throwable");
++		List<JCExpression> args = List.<JCExpression>of(
++			maker.TypeCast(stringType, maker.Literal(CTC_BOT, null)),
++			maker.TypeCast(throwableType, maker.Literal(CTC_BOT, null)));
+ 		JCStatement thisCall = maker.Exec(maker.Apply(List.<JCExpression>nil(), maker.Ident(typeNode.toName("this")), args));
+ 		JCMethodDecl constr = createConstructor(level, typeNode, false, false, source, List.of(thisCall));
+ 		injectMethod(typeNode, constr);
+@@ -91,7 +95,10 @@ public class HandleStandardException extends JavacAnnotationHandler<StandardExce
+ 		if (hasConstructor(typeNode, String.class) != MemberExistsResult.NOT_EXISTS) return;
+ 		JavacTreeMaker maker = typeNode.getTreeMaker();
+ 		
+-		List<JCExpression> args = List.<JCExpression>of(maker.Ident(typeNode.toName("message")), maker.Literal(CTC_BOT, null));
++		JCExpression throwableType = genJavaLangTypeRef(typeNode, "Throwable");
++		List<JCExpression> args = List.<JCExpression>of(
++			maker.Ident(typeNode.toName("message")),
++			maker.TypeCast(throwableType, maker.Literal(CTC_BOT, null)));
+ 		JCStatement thisCall = maker.Exec(maker.Apply(List.<JCExpression>nil(), maker.Ident(typeNode.toName("this")), args));
+ 		JCMethodDecl constr = createConstructor(level, typeNode, true, false, source, List.of(thisCall));
+ 		injectMethod(typeNode, constr);
+2026-02-04 05:39:06,026 - INFO - Eval script for projectlombok__lombok-3674 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3674/eval.sh; copying to container...
+2026-02-04 05:39:46,196 - INFO - Test runtime: 40.05 seconds
+2026-02-04 05:39:46,197 - INFO - Test output for projectlombok__lombok-3674 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3674/test_output.txt
+2026-02-04 05:39:46,247 - INFO - Git diff after:
+diff --git a/buildScripts/tests.ant.xml b/buildScripts/tests.ant.xml
+index 8f7023db..5fb119eb 100644
+--- a/buildScripts/tests.ant.xml
++++ b/buildScripts/tests.ant.xml
+@@ -351,4 +351,16 @@ This buildfile is part of projectlombok.org. It takes care of compiling and runn
+ 	
+ 	<target name="test" depends="test.javacCurrent, test.eclipse-202212" description="runs the tests against the default JVM, javac, and eclipse" />
+ 	<target name="test.broad" depends="test.javac8, test.javac17, test.javac20, test.eclipse-oxygen, test.eclipse-202212, test.eclipse-202006-jdk8" description="runs the tests against the default JVM, javac, and eclipse" />
++<target name="test.instance" depends="test.compile, test.formatter.compile" description="Runs test cases for the swe-bench instance">
++      <junit printsummary="yes" fork="true" forkmode="once" haltonfailure="no">
++        <formatter classname="lombok.ant.SimpleTestFormatter" usefile="false" unless="tests.quiet" />
++        <classpath location="build/ant" />
++        <classpath refid="cp.test" />
++        <classpath refid="cp.stripe" />
++        <classpath refid="packing.basedirs.path" />
++        <classpath location="build/tests" />
++        <classpath location="build/teststubs" />
++        <test name="lombok.transform.TestWithDelombok" />
++      </junit>
++    </target>
+ </project>
+diff --git a/src/core/lombok/eclipse/handlers/HandleStandardException.java b/src/core/lombok/eclipse/handlers/HandleStandardException.java
+index def6e495..bb412c33 100755
+--- a/src/core/lombok/eclipse/handlers/HandleStandardException.java
++++ b/src/core/lombok/eclipse/handlers/HandleStandardException.java
+@@ -68,21 +68,33 @@ public class HandleStandardException extends EclipseAnnotationHandler<StandardEx
+ 	
+ 	private void generateNoArgsConstructor(EclipseNode typeNode, AccessLevel level, EclipseNode source) {
+ 		if (hasConstructor(typeNode) != MemberExistsResult.NOT_EXISTS) return;
+-		int pS = source.get().sourceStart, pE = source.get().sourceEnd;
++		ASTNode sourceNode = source.get();
++		int pS = sourceNode.sourceStart, pE = sourceNode.sourceEnd;
++		long p = (long) pS << 32 | pE;
+ 		
+ 		ExplicitConstructorCall explicitCall = new ExplicitConstructorCall(ExplicitConstructorCall.This);
+-		explicitCall.arguments = new Expression[] {new NullLiteral(pS, pE), new NullLiteral(pS, pE)};
++		TypeReference stringType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_STRING, new long[] {p, p, p});
++		TypeReference throwableType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_THROWABLE, new long[] {p, p, p});
++		explicitCall.arguments = new Expression[] {
++			makeCastExpression(new NullLiteral(pS, pE), stringType, sourceNode),
++			makeCastExpression(new NullLiteral(pS, pE), throwableType, sourceNode)
++		};
+ 		ConstructorDeclaration constructor = createConstructor(level, typeNode, false, false, source, explicitCall, null);
+ 		injectMethod(typeNode, constructor);
+ 	}
+ 	
+ 	private void generateMsgOnlyConstructor(EclipseNode typeNode, AccessLevel level, EclipseNode source) {
+ 		if (hasConstructor(typeNode, String.class) != MemberExistsResult.NOT_EXISTS) return;
+-		int pS = source.get().sourceStart, pE = source.get().sourceEnd;
++		ASTNode sourceNode = source.get();
++		int pS = sourceNode.sourceStart, pE = sourceNode.sourceEnd;
+ 		long p = (long) pS << 32 | pE;
+ 		
+ 		ExplicitConstructorCall explicitCall = new ExplicitConstructorCall(ExplicitConstructorCall.This);
+-		explicitCall.arguments = new Expression[] {new SingleNameReference(MESSAGE, p), new NullLiteral(pS, pE)};
++		TypeReference throwableType = new QualifiedTypeReference(TypeConstants.JAVA_LANG_THROWABLE, new long[] {p, p, p});
++		explicitCall.arguments = new Expression[] {
++			new SingleNameReference(MESSAGE, p),
++			makeCastExpression(new NullLiteral(pS, pE), throwableType, sourceNode)
++		};
+ 		ConstructorDeclaration constructor = createConstructor(level, typeNode, true, false, source, explicitCall, null);
+ 		injectMethod(typeNode, constructor);
+ 	}
+diff --git a/src/core/lombok/javac/handlers/HandleStandardException.java b/src/core/lombok/javac/handlers/HandleStandardException.java
+index dd764233..23358244 100644
+--- a/src/core/lombok/javac/handlers/HandleStandardException.java
++++ b/src/core/lombok/javac/handlers/HandleStandardException.java
+@@ -81,7 +81,11 @@ public class HandleStandardException extends JavacAnnotationHandler<StandardExce
+ 		if (hasConstructor(typeNode) != MemberExistsResult.NOT_EXISTS) return;
+ 		JavacTreeMaker maker = typeNode.getTreeMaker();
+ 		
+-		List<JCExpression> args = List.<JCExpression>of(maker.Literal(CTC_BOT, null), maker.Literal(CTC_BOT, null));
++		JCExpression stringType = genJavaLangTypeRef(typeNode, "String");
++		JCExpression throwableType = genJavaLangTypeRef(typeNode, "Throwable");
++		List<JCExpression> args = List.<JCExpression>of(
++			maker.TypeCast(stringType, maker.Literal(CTC_BOT, null)),
++			maker.TypeCast(throwableType, maker.Literal(CTC_BOT, null)));
+ 		JCStatement thisCall = maker.Exec(maker.Apply(List.<JCExpression>nil(), maker.Ident(typeNode.toName("this")), args));
+ 		JCMethodDecl constr = createConstructor(level, typeNode, false, false, source, List.of(thisCall));
+ 		injectMethod(typeNode, constr);
+@@ -91,7 +95,10 @@ public class HandleStandardException extends JavacAnnotationHandler<StandardExce
+ 		if (hasConstructor(typeNode, String.class) != MemberExistsResult.NOT_EXISTS) return;
+ 		JavacTreeMaker maker = typeNode.getTreeMaker();
+ 		
+-		List<JCExpression> args = List.<JCExpression>of(maker.Ident(typeNode.toName("message")), maker.Literal(CTC_BOT, null));
++		JCExpression throwableType = genJavaLangTypeRef(typeNode, "Throwable");
++		List<JCExpression> args = List.<JCExpression>of(
++			maker.Ident(typeNode.toName("message")),
++			maker.TypeCast(throwableType, maker.Literal(CTC_BOT, null)));
+ 		JCStatement thisCall = maker.Exec(maker.Apply(List.<JCExpression>nil(), maker.Ident(typeNode.toName("this")), args));
+ 		JCMethodDecl constr = createConstructor(level, typeNode, true, false, source, List.of(thisCall));
+ 		injectMethod(typeNode, constr);
+2026-02-04 05:39:46,247 - INFO - Grading answer for projectlombok__lombok-3674...
+2026-02-04 05:39:46,248 - INFO - report: {'projectlombok__lombok-3674': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['javac-StandardExceptionWithConstructor.java(lombok.transform.TestWithDelombok)', 'javac-StandardExceptions.java(lombok.transform.TestWithDelombok)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['javac-NonNullWithAlternateException.java(lombok.transform.TestWithDelombok)'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for projectlombok__lombok-3674: resolved: True
+2026-02-04 05:39:46,248 - INFO - Attempting to stop container sweb.eval.projectlombok__lombok-3674.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:40:05,247 - INFO - Attempting to remove container sweb.eval.projectlombok__lombok-3674.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:40:06,345 - INFO - Container sweb.eval.projectlombok__lombok-3674.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,17 @@
+diff --git a/caddyconfig/caddyfile/lexer.go b/caddyconfig/caddyfile/lexer.go
+index 47aaa031..c0dac454 100644
+--- a/caddyconfig/caddyfile/lexer.go
++++ b/caddyconfig/caddyfile/lexer.go
+@@ -144,6 +144,12 @@ func (l *lexer) next() (bool, error) {
+ 			if ch == '\r' {
+ 				continue
+ 			}
++			// if the character immediately following << is a space,
++			// then it's not a heredoc and << should be returned as a token
++			if len(val) == 2 && unicode.IsSpace(ch) {
++				l.reader.UnreadRune()
++				return makeToken(0), nil
++			}
+ 			// after hitting a newline, we know that the heredoc marker
+ 			// is the characters after the two << and the newline.
+ 			// we reset the val because the heredoc is syntax we don't

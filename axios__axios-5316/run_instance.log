@@ -1,0 +1,169 @@
+2026-02-04 05:10:42,012 - INFO - Creating container for axios__axios-5316...
+2026-02-04 05:10:57,670 - INFO - Container for axios__axios-5316 created: 86e2d894e77cf427f0dbdc08e7d5ad6741cb3d88983b736479083f96eb3a3df3
+2026-02-04 05:11:06,509 - INFO - Container for axios__axios-5316 started: 86e2d894e77cf427f0dbdc08e7d5ad6741cb3d88983b736479083f96eb3a3df3
+2026-02-04 05:11:06,510 - INFO - Intermediate patch for axios__axios-5316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-5316/patch.diff, now applying to container...
+2026-02-04 05:11:08,446 - INFO - >>>>> Applied Patch:
+Checking patch lib/adapters/http.js...
+Checking patch lib/helpers/formDataToStream.js...
+Applied patch lib/adapters/http.js cleanly.
+Applied patch lib/helpers/formDataToStream.js cleanly.
+
+2026-02-04 05:11:09,354 - INFO - Git diff before:
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index 2d9c5e1..32fe5cf 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -20,6 +20,7 @@ import AxiosHeaders from '../core/AxiosHeaders.js';
+ import AxiosTransformStream from '../helpers/AxiosTransformStream.js';
+ import EventEmitter from 'events';
+ import ZlibHeaderTransformStream from '../helpers/ZlibHeaderTransformStream.js';
++import formDataToStream from '../helpers/formDataToStream.js';
+ 
+ const zlibOptions = {
+   flush: zlib.constants.Z_SYNC_FLUSH,
+@@ -111,11 +112,23 @@ function setProxy(options, configProxy, location) {
+   };
+ }
+ 
++/**
++ * Determines if the given thing is a spec-compliant FormData (i.e. native browser/node FormData)
++ * that doesn't have the getHeaders method (like the form-data npm package has).
++ *
++ * @param {*} thing The thing to test
++ * @returns {boolean}
++ */
++const isSpecCompliantFormData = (thing) => {
++  return !!thing && utils.isFunction(thing.append) && thing[Symbol.toStringTag] === 'FormData' && thing[Symbol.iterator] && !utils.isFunction(thing.getHeaders);
++};
++
+ const isHttpAdapterSupported = typeof process !== 'undefined' && utils.kindOf(process) === 'process';
+ 
+ /*eslint consistent-return:0*/
+ export default isHttpAdapterSupported && function httpAdapter(config) {
+   return new Promise(function dispatchHttpRequest(resolvePromise, rejectPromise) {
++    (async function() {
+     let data = config.data;
+     const responseType = config.responseType;
+     const responseEncoding = config.responseEncoding;
+@@ -243,8 +256,13 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     let maxUploadRate = undefined;
+     let maxDownloadRate = undefined;
+ 
++    let convertBodyToStream;
++
++    // support for spec compliant FormData objects (Node.js 18+ native FormData)
++    if (utils.isFormData(data) && isSpecCompliantFormData(data)) {
++      convertBodyToStream = formDataToStream(data, headers);
+     // support for https://www.npmjs.com/package/form-data api
+-    if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
++    } else if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
+       headers.set(data.getHeaders());
+     } else if (data && !utils.isStream(data)) {
+       if (Buffer.isBuffer(data)) {
+@@ -273,6 +291,15 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+       }
+     }
+ 
++    // Await the FormData conversion if needed
++    if (convertBodyToStream) {
++      try {
++        data = await convertBodyToStream;
++      } catch (err) {
++        return reject(AxiosError.from(err, AxiosError.ERR_BAD_REQUEST, config));
++      }
++    }
++
+     const contentLength = utils.toFiniteNumber(headers.getContentLength());
+ 
+     if (utils.isArray(maxRate)) {
+@@ -611,6 +638,7 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     } else {
+       req.end(data);
+     }
++    })();
+   });
+ }
+2026-02-04 05:11:09,354 - INFO - Eval script for axios__axios-5316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-5316/eval.sh; copying to container...
+2026-02-04 05:14:58,405 - INFO - Test runtime: 229.01 seconds
+2026-02-04 05:14:58,405 - INFO - Test output for axios__axios-5316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-5316/test_output.txt
+2026-02-04 05:14:58,463 - INFO - Git diff after:
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index 2d9c5e1..32fe5cf 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -20,6 +20,7 @@ import AxiosHeaders from '../core/AxiosHeaders.js';
+ import AxiosTransformStream from '../helpers/AxiosTransformStream.js';
+ import EventEmitter from 'events';
+ import ZlibHeaderTransformStream from '../helpers/ZlibHeaderTransformStream.js';
++import formDataToStream from '../helpers/formDataToStream.js';
+ 
+ const zlibOptions = {
+   flush: zlib.constants.Z_SYNC_FLUSH,
+@@ -111,11 +112,23 @@ function setProxy(options, configProxy, location) {
+   };
+ }
+ 
++/**
++ * Determines if the given thing is a spec-compliant FormData (i.e. native browser/node FormData)
++ * that doesn't have the getHeaders method (like the form-data npm package has).
++ *
++ * @param {*} thing The thing to test
++ * @returns {boolean}
++ */
++const isSpecCompliantFormData = (thing) => {
++  return !!thing && utils.isFunction(thing.append) && thing[Symbol.toStringTag] === 'FormData' && thing[Symbol.iterator] && !utils.isFunction(thing.getHeaders);
++};
++
+ const isHttpAdapterSupported = typeof process !== 'undefined' && utils.kindOf(process) === 'process';
+ 
+ /*eslint consistent-return:0*/
+ export default isHttpAdapterSupported && function httpAdapter(config) {
+   return new Promise(function dispatchHttpRequest(resolvePromise, rejectPromise) {
++    (async function() {
+     let data = config.data;
+     const responseType = config.responseType;
+     const responseEncoding = config.responseEncoding;
+@@ -243,8 +256,13 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     let maxUploadRate = undefined;
+     let maxDownloadRate = undefined;
+ 
++    let convertBodyToStream;
++
++    // support for spec compliant FormData objects (Node.js 18+ native FormData)
++    if (utils.isFormData(data) && isSpecCompliantFormData(data)) {
++      convertBodyToStream = formDataToStream(data, headers);
+     // support for https://www.npmjs.com/package/form-data api
+-    if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
++    } else if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
+       headers.set(data.getHeaders());
+     } else if (data && !utils.isStream(data)) {
+       if (Buffer.isBuffer(data)) {
+@@ -273,6 +291,15 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+       }
+     }
+ 
++    // Await the FormData conversion if needed
++    if (convertBodyToStream) {
++      try {
++        data = await convertBodyToStream;
++      } catch (err) {
++        return reject(AxiosError.from(err, AxiosError.ERR_BAD_REQUEST, config));
++      }
++    }
++
+     const contentLength = utils.toFiniteNumber(headers.getContentLength());
+ 
+     if (utils.isArray(maxRate)) {
+@@ -611,6 +638,7 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     } else {
+       req.end(data);
+     }
++    })();
+   });
+ }
+2026-02-04 05:14:58,463 - INFO - Grading answer for axios__axios-5316...
+2026-02-04 05:14:58,463 - INFO - report: {'axios__axios-5316': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['supports http with nodejs FormData SpecCompliant FormData should allow passing FormData']}, 'PASS_TO_PASS': {'success': [], 'failure': ['supports http with nodejs FormData form-data instance (https://www.npmjs.com/package/form-data) should allow passing FormData', 'supports http with nodejs FormData toFormData helper should properly serialize nested objects for parsing with multer.js (express.js)']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for axios__axios-5316: resolved: False
+2026-02-04 05:14:58,464 - INFO - Attempting to stop container sweb.eval.axios__axios-5316.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:15:29,409 - INFO - Attempting to remove container sweb.eval.axios__axios-5316.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:15:30,021 - INFO - Container sweb.eval.axios__axios-5316.mini-v2-final-claude-4-5-opus removed.

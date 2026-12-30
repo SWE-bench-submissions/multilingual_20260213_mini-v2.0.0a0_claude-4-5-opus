@@ -1,0 +1,39 @@
+diff --git a/lib/fluent/rpc.rb b/lib/fluent/rpc.rb
+index 53b899ad..fcc92f2f 100644
+--- a/lib/fluent/rpc.rb
++++ b/lib/fluent/rpc.rb
+@@ -20,9 +20,7 @@ module Fluent
+   module RPC
+     class Server
+       def initialize(endpoint, log)
+-        bind, port = endpoint.split(':')
+-        @bind = bind
+-        @port = port
++        @bind, @port = parse_endpoint(endpoint)
+         @log = log
+ 
+         @server = WEBrick::HTTPServer.new(
+@@ -89,6 +87,23 @@ module Fluent
+           @thread = nil
+         end
+       end
++
++      private
++
++      def parse_endpoint(endpoint)
++        if endpoint.start_with?('[')
++          # IPv6 address format: [host]:port
++          idx = endpoint.index(']:')
++          if idx
++            return endpoint[1...idx], endpoint[(idx + 2)..-1]
++          else
++            raise ArgumentError, "Invalid rpc_endpoint value (missing port): #{endpoint}"
++          end
++        else
++          # IPv4 address or hostname format: host:port
++          return endpoint.split(':', 2)
++        end
++      end
+     end
+   end
+ end

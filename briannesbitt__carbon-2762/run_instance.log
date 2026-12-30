@@ -1,0 +1,149 @@
+2026-02-04 05:19:50,925 - INFO - Creating container for briannesbitt__carbon-2762...
+2026-02-04 05:19:59,998 - INFO - Container for briannesbitt__carbon-2762 created: 1b00f456482821db48c35dedda127d404e6bc1e3c4166fe9450ab62b70796817
+2026-02-04 05:20:02,154 - INFO - Container for briannesbitt__carbon-2762 started: 1b00f456482821db48c35dedda127d404e6bc1e3c4166fe9450ab62b70796817
+2026-02-04 05:20:02,154 - INFO - Intermediate patch for briannesbitt__carbon-2762 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2762/patch.diff, now applying to container...
+2026-02-04 05:20:02,299 - INFO - >>>>> Applied Patch:
+Checking patch src/Carbon/CarbonInterval.php...
+Applied patch src/Carbon/CarbonInterval.php cleanly.
+
+2026-02-04 05:20:02,546 - INFO - Git diff before:
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index e3ee01d1..97c52eb2 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -2259,6 +2259,51 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         }, $values))->doCascade(true)->invert();
+     }
+ 
++
++    private function cascadeNonCascadableUnits()
++    {
++        $factors = static::getCascadeFactors();
++
++        // Check which units are defined in cascade factors as target units
++        $hasYears = isset($factors['years']) || isset($factors['year']);
++        $hasMonths = isset($factors['months']) || isset($factors['month']);
++        $hasWeeks = isset($factors['weeks']) || isset($factors['week']);
++        $hasDays = isset($factors['dayz']) || isset($factors['days']) || isset($factors['day']);
++        $hasHours = isset($factors['hours']) || isset($factors['hour']);
++
++        // Convert years to months if years is not a cascade target but months is
++        if (!$hasYears && $hasMonths && $this->y !== 0) {
++            $this->m += $this->y * Carbon::MONTHS_PER_YEAR;
++            $this->y = 0;
++        }
++
++        // Convert months to weeks if months is not a cascade target but weeks is
++        if (!$hasMonths && $hasWeeks && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to days if months is not a cascade target but days is (and weeks isn't)
++        if (!$hasMonths && !$hasWeeks && $hasDays && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to hours if none of months/weeks/days but hours is defined
++        if (!$hasMonths && !$hasWeeks && !$hasDays && $hasHours && $this->m !== 0) {
++            $this->h += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK * Carbon::HOURS_PER_DAY;
++            $this->m = 0;
++        }
++
++        // Convert days to hours if days is not a cascade target but hours is
++        if (!$hasDays && $hasHours && $this->d !== 0) {
++            $this->h += $this->d * Carbon::HOURS_PER_DAY;
++            $this->d = 0;
++        }
++
++        return $this;
++    }
++
+     private function doCascade(bool $deep)
+     {
+         $originalData = $this->toArray();
+@@ -2732,7 +2777,7 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->copyProperties(
+             $next
+                 ->roundUnit($unit, $precision, $function)
+-                ->diffAsCarbonInterval($base)
++                ->diffAsCarbonInterval($base)->cascadeNonCascadableUnits()
+         );
+ 
+         return $this->invert($inverted);
+2026-02-04 05:20:02,546 - INFO - Eval script for briannesbitt__carbon-2762 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2762/eval.sh; copying to container...
+2026-02-04 05:20:04,721 - INFO - Test runtime: 2.14 seconds
+2026-02-04 05:20:04,722 - INFO - Test output for briannesbitt__carbon-2762 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2762/test_output.txt
+2026-02-04 05:20:04,770 - INFO - Git diff after:
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index e3ee01d1..97c52eb2 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -2259,6 +2259,51 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         }, $values))->doCascade(true)->invert();
+     }
+ 
++
++    private function cascadeNonCascadableUnits()
++    {
++        $factors = static::getCascadeFactors();
++
++        // Check which units are defined in cascade factors as target units
++        $hasYears = isset($factors['years']) || isset($factors['year']);
++        $hasMonths = isset($factors['months']) || isset($factors['month']);
++        $hasWeeks = isset($factors['weeks']) || isset($factors['week']);
++        $hasDays = isset($factors['dayz']) || isset($factors['days']) || isset($factors['day']);
++        $hasHours = isset($factors['hours']) || isset($factors['hour']);
++
++        // Convert years to months if years is not a cascade target but months is
++        if (!$hasYears && $hasMonths && $this->y !== 0) {
++            $this->m += $this->y * Carbon::MONTHS_PER_YEAR;
++            $this->y = 0;
++        }
++
++        // Convert months to weeks if months is not a cascade target but weeks is
++        if (!$hasMonths && $hasWeeks && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to days if months is not a cascade target but days is (and weeks isn't)
++        if (!$hasMonths && !$hasWeeks && $hasDays && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to hours if none of months/weeks/days but hours is defined
++        if (!$hasMonths && !$hasWeeks && !$hasDays && $hasHours && $this->m !== 0) {
++            $this->h += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK * Carbon::HOURS_PER_DAY;
++            $this->m = 0;
++        }
++
++        // Convert days to hours if days is not a cascade target but hours is
++        if (!$hasDays && $hasHours && $this->d !== 0) {
++            $this->h += $this->d * Carbon::HOURS_PER_DAY;
++            $this->d = 0;
++        }
++
++        return $this;
++    }
++
+     private function doCascade(bool $deep)
+     {
+         $originalData = $this->toArray();
+@@ -2732,7 +2777,7 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->copyProperties(
+             $next
+                 ->roundUnit($unit, $precision, $function)
+-                ->diffAsCarbonInterval($base)
++                ->diffAsCarbonInterval($base)->cascadeNonCascadableUnits()
+         );
+ 
+         return $this->invert($inverted);
+2026-02-04 05:20:04,770 - INFO - Grading answer for briannesbitt__carbon-2762...
+2026-02-04 05:20:04,770 - INFO - report: {'briannesbitt__carbon-2762': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['Rounding > With cascade factors', 'Rounding > Ceil'], 'failure': []}, 'PASS_TO_PASS': {'success': ['Rounding > Throws exception for composite interval', 'Rounding > Floor', 'Rounding > Round', 'Rounding > Total after round'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for briannesbitt__carbon-2762: resolved: True
+2026-02-04 05:20:04,770 - INFO - Attempting to stop container sweb.eval.briannesbitt__carbon-2762.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:20:21,887 - INFO - Attempting to remove container sweb.eval.briannesbitt__carbon-2762.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:20:22,591 - INFO - Container sweb.eval.briannesbitt__carbon-2762.mini-v2-final-claude-4-5-opus removed.

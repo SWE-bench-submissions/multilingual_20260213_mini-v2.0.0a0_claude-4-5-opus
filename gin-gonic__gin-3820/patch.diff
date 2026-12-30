@@ -1,0 +1,45 @@
+diff --git a/binding/multipart_form_mapping.go b/binding/multipart_form_mapping.go
+index 4ebe832..ab54247 100644
+--- a/binding/multipart_form_mapping.go
++++ b/binding/multipart_form_mapping.go
+@@ -29,9 +29,40 @@ func (r *multipartRequest) TrySet(value reflect.Value, field reflect.StructField
+ 		return setByMultipartFormFile(value, field, files)
+ 	}
+ 
++	// If the field is a multipart.FileHeader type and no files were uploaded,
++	// we should not try to set it using setByForm as it will fail.
++	// Return false to indicate no value was set - this allows optional file fields
++	// to remain nil/empty when no file is provided.
++	if isFileHeaderType(value) {
++		return false, nil
++	}
++
+ 	return setByForm(value, field, r.MultipartForm.Value, key, opt)
+ }
+ 
++// isFileHeaderType checks if the value type is multipart.FileHeader or a slice/array/pointer of it
++func isFileHeaderType(value reflect.Value) bool {
++	switch value.Kind() {
++	case reflect.Ptr:
++		if _, ok := value.Interface().(*multipart.FileHeader); ok {
++			return true
++		}
++	case reflect.Struct:
++		if _, ok := value.Interface().(multipart.FileHeader); ok {
++			return true
++		}
++	case reflect.Slice, reflect.Array:
++		// Check element type
++		elemType := value.Type().Elem()
++		// Handle []*multipart.FileHeader or []multipart.FileHeader
++		if elemType == reflect.TypeOf((*multipart.FileHeader)(nil)) ||
++			elemType == reflect.TypeOf(multipart.FileHeader{}) {
++			return true
++		}
++	}
++	return false
++}
++
+ func setByMultipartFormFile(value reflect.Value, field reflect.StructField, files []*multipart.FileHeader) (isSet bool, err error) {
+ 	switch value.Kind() {
+ 	case reflect.Ptr:

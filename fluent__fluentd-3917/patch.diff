@@ -1,0 +1,40 @@
+diff --git a/lib/fluent/config/yaml_parser/loader.rb b/lib/fluent/config/yaml_parser/loader.rb
+index 22f32885..2dcb5b28 100644
+--- a/lib/fluent/config/yaml_parser/loader.rb
++++ b/lib/fluent/config/yaml_parser/loader.rb
+@@ -44,7 +44,7 @@ module Fluent
+           visitor = Visitor.new(scanner, class_loader)
+ 
+           visitor._register_domain(INCLUDE_TAG) do |_, val|
+-            load(path.parent.join(val))
++            load_include(path, val)
+           end
+ 
+           visitor._register_domain(FLUENT_JSON_TAG) do |_, val|
+@@ -60,6 +60,26 @@ module Fluent
+           end
+         end
+ 
++        private
++
++        def load_include(parent_path, val)
++          pattern = parent_path.parent.join(val)
++          files = Dir.glob(pattern).sort
++
++          if files.empty?
++            # No files matched, raise error similar to original behavior
++            raise Errno::ENOENT, "No such file or directory - #{pattern}"
++          end
++
++          if files.size == 1
++            # Single file, behave as before
++            load(Pathname.new(files.first))
++          else
++            # Multiple files, load each and flatten results
++            files.map { |file| load(Pathname.new(file)) }.flatten
++          end
++        end
++
+         class Visitor < Psych::Visitors::ToRuby
+           def initialize(scanner, class_loader)
+             super(scanner, class_loader)

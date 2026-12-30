@@ -1,0 +1,44 @@
+diff --git a/src/jv.c b/src/jv.c
+index ddc2948..d9128ae 100644
+--- a/src/jv.c
++++ b/src/jv.c
+@@ -747,10 +747,37 @@ int jvp_number_cmp(jv a, jv b) {
+ 
+ #ifdef USE_DECNUM
+   if (JVP_HAS_FLAGS(a, JVP_FLAGS_NUMBER_LITERAL) && JVP_HAS_FLAGS(b, JVP_FLAGS_NUMBER_LITERAL)) {
++    decNumber *dec_a = jvp_dec_number_ptr(a);
++    decNumber *dec_b = jvp_dec_number_ptr(b);
++
++    // decNumberCompare can overflow when computing exponent differences
++    // for numbers with vastly different exponents. Check if the exponent
++    // difference could overflow INT32 and handle it without calling
++    // decNumberCompare. This only affects non-special, non-zero numbers.
++    if (!decNumberIsSpecial(dec_a) && !decNumberIsSpecial(dec_b) &&
++        !decNumberIsZero(dec_a) && !decNumberIsZero(dec_b)) {
++      int32_t exp_a = dec_a->exponent;
++      int32_t exp_b = dec_b->exponent;
++      // Check if exponent difference would overflow:
++      // overflow occurs if one exponent is positive and the other is
++      // very negative (less than INT32_MIN/2), since the difference
++      // could exceed INT32_MAX.
++      if ((exp_a > 0 && exp_b < INT32_MIN/2) || (exp_b > 0 && exp_a < INT32_MIN/2)) {
++        // Exponents are vastly different - compare by sign and exponent
++        int sign_a = decNumberIsNegative(dec_a) ? -1 : 1;
++        int sign_b = decNumberIsNegative(dec_b) ? -1 : 1;
++        if (sign_a != sign_b)
++          return sign_a > sign_b ? 1 : -1;
++        // Same sign: larger exponent means larger magnitude
++        int exp_cmp = (exp_a > exp_b) ? 1 : -1;
++        return sign_a > 0 ? exp_cmp : -exp_cmp;
++      }
++    }
++
+     decNumber res;
+     decNumberCompare(&res,
+-                     jvp_dec_number_ptr(a),
+-                     jvp_dec_number_ptr(b),
++                     dec_a,
++                     dec_b,
+                      DEC_CONTEXT()
+                      );
+     if (decNumberIsZero(&res)) {

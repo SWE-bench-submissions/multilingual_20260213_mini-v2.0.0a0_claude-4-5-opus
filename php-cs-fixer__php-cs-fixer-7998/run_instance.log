@@ -1,0 +1,123 @@
+2026-02-04 05:34:40,024 - INFO - Creating container for php-cs-fixer__php-cs-fixer-7998...
+2026-02-04 05:34:44,452 - INFO - Container for php-cs-fixer__php-cs-fixer-7998 created: 20c14bd96de51ba883dd3bdbfe468f1ca05d6c83eef1c2480182c5099db96d2a
+2026-02-04 05:34:47,750 - INFO - Container for php-cs-fixer__php-cs-fixer-7998 started: 20c14bd96de51ba883dd3bdbfe468f1ca05d6c83eef1c2480182c5099db96d2a
+2026-02-04 05:34:47,751 - INFO - Intermediate patch for php-cs-fixer__php-cs-fixer-7998 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/php-cs-fixer__php-cs-fixer-7998/patch.diff, now applying to container...
+2026-02-04 05:34:48,762 - INFO - >>>>> Applied Patch:
+Checking patch src/Fixer/Casing/ConstantCaseFixer.php...
+Applied patch src/Fixer/Casing/ConstantCaseFixer.php cleanly.
+
+2026-02-04 05:34:49,461 - INFO - Git diff before:
+diff --git a/src/Fixer/Casing/ConstantCaseFixer.php b/src/Fixer/Casing/ConstantCaseFixer.php
+index 14501aaf4..34cdf4a1c 100644
+--- a/src/Fixer/Casing/ConstantCaseFixer.php
++++ b/src/Fixer/Casing/ConstantCaseFixer.php
+@@ -91,6 +91,7 @@ protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
+             if (
+                 $this->isNeighbourAccepted($tokens, $tokens->getPrevMeaningfulToken($index))
+                 && $this->isNeighbourAccepted($tokens, $tokens->getNextMeaningfulToken($index))
++                && !$this->isTypedClassConstantName($tokens, $index)
+                 && !$this->isEnumCaseName($tokens, $index)
+             ) {
+                 $tokens[$index] = new Token([$token->getId(), $fixFunction($token->getContent())]);
+@@ -152,4 +153,39 @@ private function isEnumCaseName(Tokens $tokens, int $index): bool
+ 
+         return null !== $prevIndex && $tokens[$prevIndex]->isGivenKind(T_ENUM);
+     }
++
++    /**
++     * Checks if the token is the name of a typed class constant (PHP 8.3+).
++     * For example, in `const string NULL = 'null'`, this checks if `NULL` is a constant name.
++     */
++    private function isTypedClassConstantName(Tokens $tokens, int $index): bool
++    {
++        // Check if next token is `=` (indicating this could be a constant name)
++        $nextIndex = $tokens->getNextMeaningfulToken($index);
++        if (null === $nextIndex || !$tokens[$nextIndex]->equals('=')) {
++            return false;
++        }
++
++        // Go backwards to find const keyword, skipping type declaration tokens
++        $prevIndex = $tokens->getPrevMeaningfulToken($index);
++
++        // Skip type tokens (potentially complex types like `?string`, `int|string`, `A&B`, etc.)
++        while (
++            null !== $prevIndex
++            && $tokens[$prevIndex]->isGivenKind([
++                T_STRING,
++                T_NS_SEPARATOR,
++                CT::T_NULLABLE_TYPE,
++                CT::T_TYPE_ALTERNATION,
++                CT::T_TYPE_INTERSECTION,
++                CT::T_DISJUNCTIVE_NORMAL_FORM_TYPE_PARENTHESIS_OPEN,
++                CT::T_DISJUNCTIVE_NORMAL_FORM_TYPE_PARENTHESIS_CLOSE,
++            ])
++        ) {
++            $prevIndex = $tokens->getPrevMeaningfulToken($prevIndex);
++        }
++
++        // Check if we've reached a const keyword
++        return null !== $prevIndex && $tokens[$prevIndex]->isGivenKind(T_CONST);
++    }
+ }
+2026-02-04 05:34:49,461 - INFO - Eval script for php-cs-fixer__php-cs-fixer-7998 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/php-cs-fixer__php-cs-fixer-7998/eval.sh; copying to container...
+2026-02-04 05:34:55,562 - INFO - Test runtime: 6.06 seconds
+2026-02-04 05:34:55,563 - INFO - Test output for php-cs-fixer__php-cs-fixer-7998 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/php-cs-fixer__php-cs-fixer-7998/test_output.txt
+2026-02-04 05:34:55,609 - INFO - Git diff after:
+diff --git a/src/Fixer/Casing/ConstantCaseFixer.php b/src/Fixer/Casing/ConstantCaseFixer.php
+index 14501aaf4..34cdf4a1c 100644
+--- a/src/Fixer/Casing/ConstantCaseFixer.php
++++ b/src/Fixer/Casing/ConstantCaseFixer.php
+@@ -91,6 +91,7 @@ protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
+             if (
+                 $this->isNeighbourAccepted($tokens, $tokens->getPrevMeaningfulToken($index))
+                 && $this->isNeighbourAccepted($tokens, $tokens->getNextMeaningfulToken($index))
++                && !$this->isTypedClassConstantName($tokens, $index)
+                 && !$this->isEnumCaseName($tokens, $index)
+             ) {
+                 $tokens[$index] = new Token([$token->getId(), $fixFunction($token->getContent())]);
+@@ -152,4 +153,39 @@ private function isEnumCaseName(Tokens $tokens, int $index): bool
+ 
+         return null !== $prevIndex && $tokens[$prevIndex]->isGivenKind(T_ENUM);
+     }
++
++    /**
++     * Checks if the token is the name of a typed class constant (PHP 8.3+).
++     * For example, in `const string NULL = 'null'`, this checks if `NULL` is a constant name.
++     */
++    private function isTypedClassConstantName(Tokens $tokens, int $index): bool
++    {
++        // Check if next token is `=` (indicating this could be a constant name)
++        $nextIndex = $tokens->getNextMeaningfulToken($index);
++        if (null === $nextIndex || !$tokens[$nextIndex]->equals('=')) {
++            return false;
++        }
++
++        // Go backwards to find const keyword, skipping type declaration tokens
++        $prevIndex = $tokens->getPrevMeaningfulToken($index);
++
++        // Skip type tokens (potentially complex types like `?string`, `int|string`, `A&B`, etc.)
++        while (
++            null !== $prevIndex
++            && $tokens[$prevIndex]->isGivenKind([
++                T_STRING,
++                T_NS_SEPARATOR,
++                CT::T_NULLABLE_TYPE,
++                CT::T_TYPE_ALTERNATION,
++                CT::T_TYPE_INTERSECTION,
++                CT::T_DISJUNCTIVE_NORMAL_FORM_TYPE_PARENTHESIS_OPEN,
++                CT::T_DISJUNCTIVE_NORMAL_FORM_TYPE_PARENTHESIS_CLOSE,
++            ])
++        ) {
++            $prevIndex = $tokens->getPrevMeaningfulToken($prevIndex);
++        }
++
++        // Check if we've reached a const keyword
++        return null !== $prevIndex && $tokens[$prevIndex]->isGivenKind(T_CONST);
++    }
+ }
+2026-02-04 05:34:55,609 - INFO - Grading answer for php-cs-fixer__php-cs-fixer-7998...
+2026-02-04 05:34:55,611 - INFO - report: {'php-cs-fixer__php-cs-fixer-7998': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['Constant Case Fixer > Fix with data set "typed constant"']}, 'PASS_TO_PASS': {'success': ['Constant Case Fixer > Not defining constructor', 'Constant Case Fixer > Is risky', 'Constant Case Fixer > Fixer definitions', 'Constant Case Fixer > Fixers are final', 'Constant Case Fixer > Deprecated fixers have correct summary', 'Constant Case Fixer > Deprecated fixers do not have deprecated successor', 'Constant Case Fixer > Fixer use insert slices when only insertions are performed', 'Constant Case Fixer > Fixer configuration definitions', 'Constant Case Fixer > Proper method naming', 'Constant Case Fixer > Fix with data set #0', 'Constant Case Fixer > Fix with data set #1', 'Constant Case Fixer > Fix with data set #2', 'Constant Case Fixer > Fix with data set #3', 'Constant Case Fixer > Fix with data set #4', 'Constant Case Fixer > Fix with data set #5', 'Constant Case Fixer > Fix with data set #6', 'Constant Case Fixer > Fix with data set #7', 'Constant Case Fixer > Fix with data set #8', 'Constant Case Fixer > Fix with data set #9', 'Constant Case Fixer > Fix with data set #10', 'Constant Case Fixer > Fix with data set #11', 'Constant Case Fixer > Fix with data set #12', 'Constant Case Fixer > Fix with data set #13', 'Constant Case Fixer > Fix with data set #14', 'Constant Case Fixer > Fix with data set #15', 'Constant Case Fixer > Fix with data set #16', 'Constant Case Fixer > Fix with data set #17', 'Constant Case Fixer > Fix with data set #18', 'Constant Case Fixer > Fix with data set #19', 'Constant Case Fixer > Fix with data set #20', 'Constant Case Fixer > Fix with data set #21', 'Constant Case Fixer > Fix with data set #22', 'Constant Case Fixer > Fix with data set #23', 'Constant Case Fixer > Fix with data set #24', 'Constant Case Fixer > Fix with data set #25', 'Constant Case Fixer > Fix with data set #26', 'Constant Case Fixer > Fix with data set #27', 'Constant Case Fixer > Fix with data set #28', 'Constant Case Fixer > Fix with data set #29', 'Constant Case Fixer > Fix with data set #30', 'Constant Case Fixer > Fix with data set #31', 'Constant Case Fixer > Fix with data set #32', 'Constant Case Fixer > Fix with data set #33', 'Constant Case Fixer > Fix with data set #34', 'Constant Case Fixer > Fix with data set #35', 'Constant Case Fixer > Fix with data set #36', 'Constant Case Fixer > Fix with data set #37', 'Constant Case Fixer > Fix with data set #38', 'Constant Case Fixer > Fix with data set #39', 'Constant Case Fixer > Fix with data set #40', 'Constant Case Fixer > Fix with data set #41', 'Constant Case Fixer > Fix with data set #42', 'Constant Case Fixer > Fix with data set #43', 'Constant Case Fixer > Fix with data set #44', 'Constant Case Fixer > Fix with data set #45', 'Constant Case Fixer > Fix with data set #46', 'Constant Case Fixer > Fix with data set #47', 'Constant Case Fixer > Fix with data set #48', 'Constant Case Fixer > Fix with data set #49', 'Constant Case Fixer > Fix with data set #50', 'Constant Case Fixer > Fix with data set #51', 'Constant Case Fixer > Fix with data set #52', 'Constant Case Fixer > Fix with data set #53', 'Constant Case Fixer > Fix with data set #54', 'Constant Case Fixer > Fix with data set " nullsafe operator"', 'Constant Case Fixer > Fix with data set "final class const"', 'Constant Case Fixer > Fix with data set "enum and switch"', 'Constant Case Fixer > Fix with data set "enum"'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for php-cs-fixer__php-cs-fixer-7998: resolved: False
+2026-02-04 05:34:55,613 - INFO - Attempting to stop container sweb.eval.php-cs-fixer__php-cs-fixer-7998.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:35:17,202 - INFO - Attempting to remove container sweb.eval.php-cs-fixer__php-cs-fixer-7998.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:35:26,355 - INFO - Container sweb.eval.php-cs-fixer__php-cs-fixer-7998.mini-v2-final-claude-4-5-opus removed.

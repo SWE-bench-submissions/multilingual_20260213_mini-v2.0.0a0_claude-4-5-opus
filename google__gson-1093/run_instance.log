@@ -1,0 +1,79 @@
+2026-02-04 05:27:20,791 - INFO - Creating container for google__gson-1093...
+2026-02-04 05:28:12,176 - INFO - Container for google__gson-1093 created: a844372e1282114f7bfd7e33a8eedbd6187f573f3e5130629d3c4e6c0c79addf
+2026-02-04 05:28:19,322 - INFO - Container for google__gson-1093 started: a844372e1282114f7bfd7e33a8eedbd6187f573f3e5130629d3c4e6c0c79addf
+2026-02-04 05:28:19,322 - INFO - Intermediate patch for google__gson-1093 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1093/patch.diff, now applying to container...
+2026-02-04 05:29:02,079 - INFO - >>>>> Applied Patch:
+Checking patch gson/src/main/java/com/google/gson/stream/JsonWriter.java...
+Applied patch gson/src/main/java/com/google/gson/stream/JsonWriter.java cleanly.
+
+2026-02-04 05:29:02,436 - INFO - Git diff before:
+diff --git a/gson/src/main/java/com/google/gson/stream/JsonWriter.java b/gson/src/main/java/com/google/gson/stream/JsonWriter.java
+index e2fc1961..46e026ce 100644
+--- a/gson/src/main/java/com/google/gson/stream/JsonWriter.java
++++ b/gson/src/main/java/com/google/gson/stream/JsonWriter.java
+@@ -486,12 +486,13 @@ public class JsonWriter implements Closeable, Flushable {
+   /**
+    * Encodes {@code value}.
+    *
+-   * @param value a finite value. May not be {@link Double#isNaN() NaNs} or
++   * @param value a finite value, or if {@link #setLenient(boolean) lenient},
++   *     may also be {@link Double#isNaN() NaNs} or
+    *     {@link Double#isInfinite() infinities}.
+    * @return this writer.
+    */
+   public JsonWriter value(double value) throws IOException {
+-    if (Double.isNaN(value) || Double.isInfinite(value)) {
++    if (!lenient && (Double.isNaN(value) || Double.isInfinite(value))) {
+       throw new IllegalArgumentException("Numeric values must be finite, but was " + value);
+     }
+     writeDeferredName();
+@@ -515,7 +516,8 @@ public class JsonWriter implements Closeable, Flushable {
+   /**
+    * Encodes {@code value}.
+    *
+-   * @param value a finite value. May not be {@link Double#isNaN() NaNs} or
++   * @param value a finite value, or if {@link #setLenient(boolean) lenient},
++   *     may also be {@link Double#isNaN() NaNs} or
+    *     {@link Double#isInfinite() infinities}.
+    * @return this writer.
+    */
+2026-02-04 05:29:02,436 - INFO - Eval script for google__gson-1093 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1093/eval.sh; copying to container...
+2026-02-04 05:32:33,701 - INFO - Test runtime: 211.21 seconds
+2026-02-04 05:32:33,701 - INFO - Test output for google__gson-1093 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1093/test_output.txt
+2026-02-04 05:32:33,760 - INFO - Git diff after:
+diff --git a/gson/src/main/java/com/google/gson/stream/JsonWriter.java b/gson/src/main/java/com/google/gson/stream/JsonWriter.java
+index e2fc1961..46e026ce 100644
+--- a/gson/src/main/java/com/google/gson/stream/JsonWriter.java
++++ b/gson/src/main/java/com/google/gson/stream/JsonWriter.java
+@@ -486,12 +486,13 @@ public class JsonWriter implements Closeable, Flushable {
+   /**
+    * Encodes {@code value}.
+    *
+-   * @param value a finite value. May not be {@link Double#isNaN() NaNs} or
++   * @param value a finite value, or if {@link #setLenient(boolean) lenient},
++   *     may also be {@link Double#isNaN() NaNs} or
+    *     {@link Double#isInfinite() infinities}.
+    * @return this writer.
+    */
+   public JsonWriter value(double value) throws IOException {
+-    if (Double.isNaN(value) || Double.isInfinite(value)) {
++    if (!lenient && (Double.isNaN(value) || Double.isInfinite(value))) {
+       throw new IllegalArgumentException("Numeric values must be finite, but was " + value);
+     }
+     writeDeferredName();
+@@ -515,7 +516,8 @@ public class JsonWriter implements Closeable, Flushable {
+   /**
+    * Encodes {@code value}.
+    *
+-   * @param value a finite value. May not be {@link Double#isNaN() NaNs} or
++   * @param value a finite value, or if {@link #setLenient(boolean) lenient},
++   *     may also be {@link Double#isNaN() NaNs} or
+    *     {@link Double#isInfinite() infinities}.
+    * @return this writer.
+    */
+2026-02-04 05:32:33,760 - INFO - Grading answer for google__gson-1093...
+2026-02-04 05:32:33,761 - INFO - report: {'google__gson-1093': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['com.google.gson.stream.JsonWriterTest#testNonFiniteDoublesWhenLenient'], 'failure': []}, 'PASS_TO_PASS': {'success': ['com.google.gson.stream.JsonWriterTest#testNonFiniteBoxedDoublesWhenLenient', 'com.google.gson.stream.JsonWriterTest#testNonFiniteDoubles', 'com.google.gson.stream.JsonWriterTest#testNonFiniteBoxedDoubles', 'com.google.gson.stream.JsonWriterTest#testDoubles'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for google__gson-1093: resolved: True
+2026-02-04 05:32:33,761 - INFO - Attempting to stop container sweb.eval.google__gson-1093.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:52,165 - INFO - Attempting to remove container sweb.eval.google__gson-1093.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:52,555 - INFO - Container sweb.eval.google__gson-1093.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,183 @@
+diff --git a/server/src/main/java/org/apache/druid/discovery/DruidLeaderClient.java b/server/src/main/java/org/apache/druid/discovery/DruidLeaderClient.java
+index 0679ac39e4..c724b8259d 100644
+--- a/server/src/main/java/org/apache/druid/discovery/DruidLeaderClient.java
++++ b/server/src/main/java/org/apache/druid/discovery/DruidLeaderClient.java
+@@ -134,10 +134,9 @@ public class DruidLeaderClient
+       throws IOException, InterruptedException
+   {
+     Preconditions.checkState(lifecycleLock.awaitStarted(1, TimeUnit.MILLISECONDS));
+-    for (int counter = 0; counter < MAX_RETRIES; counter++) {
+-
+-      final H fullResponseHolder;
++    H fullResponseHolder = null;
+ 
++    for (int counter = 0; counter < MAX_RETRIES; counter++) {
+       try {
+         try {
+           fullResponseHolder = httpClient.go(request, responseHandler).get();
+@@ -221,6 +220,165 @@ public class DruidLeaderClient
+     throw new IOE("Retries exhausted, couldn't fulfill request to [%s].", request.getUrl());
+   }
+ 
++  /**
++   * Executes a Request object aimed at the leader. Throws IOException if the leader cannot be located.
++   *
++   * This method allows the caller to specify whether non-success (non-2xx) responses should trigger
++   * a retry with cache invalidation. This is useful in environments where proxies/sidecars are involved
++   * in communication and may return error responses (e.g., 503) when the requested endpoint is unavailable.
++   *
++   * When {@code retryOnUnsuccessfulResponse} is true:
++   * <ul>
++   *   <li>If the response is a redirect (307), it is followed as usual.</li>
++   *   <li>If the response is successful (2xx), it is returned to the caller.</li>
++   *   <li>For any other response status (e.g., 503 from proxy), the cache is invalidated and
++   *       the request is retried with a re-resolved leader, similar to how IOExceptions are handled.</li>
++   *   <li>If retries are exhausted, the last received response is returned to the caller for handling.</li>
++   * </ul>
++   *
++   * When {@code retryOnUnsuccessfulResponse} is false, this method behaves the same as
++   * {@link #go(Request, HttpResponseHandler)}, returning any response to the caller.
++   *
++   * @param request the request to execute
++   * @param responseHandler the handler for the response
++   * @param retryOnUnsuccessfulResponse if true, non-2xx responses will trigger cache invalidation and retry
++   * @return the response holder
++   * @throws IOException if the leader cannot be located or retries are exhausted without getting any response
++   * @throws InterruptedException if the thread is interrupted
++   */
++  public <T, H extends FullResponseHolder<T>> H go(
++      Request request,
++      HttpResponseHandler<H, H> responseHandler,
++      boolean retryOnUnsuccessfulResponse
++  )
++      throws IOException, InterruptedException
++  {
++    if (!retryOnUnsuccessfulResponse) {
++      return go(request, responseHandler);
++    }
++
++    Preconditions.checkState(lifecycleLock.awaitStarted(1, TimeUnit.MILLISECONDS));
++    H fullResponseHolder = null;
++
++    for (int counter = 0; counter < MAX_RETRIES; counter++) {
++      try {
++        try {
++          fullResponseHolder = httpClient.go(request, responseHandler).get();
++        }
++        catch (ExecutionException e) {
++          // Unwrap IOExceptions and ChannelExceptions, re-throw others
++          Throwables.propagateIfInstanceOf(e.getCause(), IOException.class);
++          Throwables.propagateIfInstanceOf(e.getCause(), ChannelException.class);
++          throw new RE(e, "HTTP request to[%s] failed", request.getUrl());
++        }
++      }
++      catch (IOException | ChannelException ex) {
++        // can happen if the node is stopped.
++        log.warn(ex, "Request[%s] failed.", request.getUrl());
++
++        request = getNewRequestAfterError(request);
++        continue;
++      }
++
++      final HttpResponseStatus responseStatus = fullResponseHolder.getResponse().getStatus();
++
++      if (HttpResponseStatus.TEMPORARY_REDIRECT.equals(responseStatus)) {
++        String redirectUrlStr = fullResponseHolder.getResponse().headers().get("Location");
++        if (redirectUrlStr == null) {
++          throw new IOE("No redirect location is found in response from url[%s].", request.getUrl());
++        }
++
++        log.info("Request[%s] received redirect response to location [%s].", request.getUrl(), redirectUrlStr);
++
++        final URL redirectUrl;
++        try {
++          redirectUrl = new URL(redirectUrlStr);
++        }
++        catch (MalformedURLException ex) {
++          throw new IOE(
++              ex,
++              "Malformed redirect location is found in response from url[%s], new location[%s].",
++              request.getUrl(),
++              redirectUrlStr
++          );
++        }
++
++        //update known leader location
++        currentKnownLeader.set(StringUtils.format(
++            "%s://%s:%s",
++            redirectUrl.getProtocol(),
++            redirectUrl.getHost(),
++            redirectUrl.getPort()
++        ));
++
++        request = withUrl(request, redirectUrl);
++      } else if (isSuccess(responseStatus)) {
++        // 2xx response, return it
++        return fullResponseHolder;
++      } else {
++        // Non-2xx non-redirect response (e.g., 503 from proxy), invalidate cache and retry
++        log.warn(
++            "Request[%s] received unexpected response status[%s]. Invalidating cache and retrying.",
++            request.getUrl(),
++            responseStatus
++        );
++
++        request = getNewRequestAfterError(request);
++      }
++    }
++
++    // Retries exhausted. If we have a response, return it to let the caller handle it.
++    // This maintains backward compatibility where callers can still see the error response.
++    if (fullResponseHolder != null) {
++      return fullResponseHolder;
++    }
++
++    throw new IOE("Retries exhausted, couldn't fulfill request to [%s].", request.getUrl());
++  }
++
++  /**
++   * Checks if the HTTP response status indicates a successful response (2xx).
++   */
++  private boolean isSuccess(HttpResponseStatus status)
++  {
++    return status.getCode() >= 200 && status.getCode() < 300;
++  }
++
++  /**
++   * Creates a new request with a refreshed leader URL after an error.
++   * This invalidates the cached leader by passing cached=false to getCurrentKnownLeader.
++   */
++  private Request getNewRequestAfterError(Request request) throws IOException
++  {
++    try {
++      if (request.getUrl().getQuery() == null) {
++        return withUrl(
++            request,
++            new URL(StringUtils.format("%s%s", getCurrentKnownLeader(false), request.getUrl().getPath()))
++        );
++      } else {
++        return withUrl(
++            request,
++            new URL(StringUtils.format(
++                "%s%s?%s",
++                getCurrentKnownLeader(false),
++                request.getUrl().getPath(),
++                request.getUrl().getQuery()
++            ))
++        );
++      }
++    }
++    catch (MalformedURLException e) {
++      // Not an IOException; this is our own fault.
++      throw new ISE(
++          e,
++          "failed to build url with path[%] and query string [%s].",
++          request.getUrl().getPath(),
++          request.getUrl().getQuery()
++      );
++    }
++  }
++
+   public String findCurrentLeader()
+   {
+     Preconditions.checkState(lifecycleLock.awaitStarted(1, TimeUnit.MILLISECONDS));

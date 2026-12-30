@@ -1,0 +1,13 @@
+diff --git a/src/diff/index.js b/src/diff/index.js
+index a545a320..8f1aa795 100644
+--- a/src/diff/index.js
++++ b/src/diff/index.js
+@@ -438,7 +438,7 @@ function diffElementNodes(
+ 			if (
+ 				'value' in newProps &&
+ 				(i = newProps.value) !== undefined &&
+-				i !== dom.value
++				(i !== dom.value || i !== oldProps.value)
+ 			) {
+ 				setProperty(dom, 'value', i, oldProps.value, false);
+ 			}

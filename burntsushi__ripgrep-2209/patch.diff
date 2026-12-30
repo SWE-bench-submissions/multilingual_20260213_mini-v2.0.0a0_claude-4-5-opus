@@ -1,0 +1,82 @@
+diff --git a/crates/printer/src/util.rs b/crates/printer/src/util.rs
+index 434deec..f3de62d 100644
+--- a/crates/printer/src/util.rs
++++ b/crates/printer/src/util.rs
+@@ -1,4 +1,5 @@
+ use std::borrow::Cow;
++use std::cmp;
+ use std::fmt;
+ use std::io;
+ use std::path::Path;
+@@ -60,6 +61,10 @@ impl<M: Matcher> Replacer<M> {
+         range: std::ops::Range<usize>,
+         replacement: &[u8],
+     ) -> io::Result<()> {
++        // Save the original range end so we know where to stop including
++        // content in the output.
++        let range_end = range.end;
++
+         // See the giant comment in 'find_iter_at_in_context' below for why we
+         // do this dance.
+         let is_multi_line = searcher.multi_line_with_matcher(&matcher);
+@@ -82,26 +87,42 @@ impl<M: Matcher> Replacer<M> {
+             dst.clear();
+             matches.clear();
+ 
++            // This is similar to `replace_with_captures_at`, but we need to
++            // handle the range boundary explicitly. When searching a
++            // multiline match, we've extended the subject to allow
++            // look-ahead, but we don't want to include any content past
++            // `range_end` in the output. This is why we don't use
++            // `replace_with_captures_at` directly.
++            let mut last_match = range.start;
+             matcher
+-                .replace_with_captures_at(
+-                    subject,
+-                    range.start,
+-                    caps,
+-                    dst,
+-                    |caps, dst| {
+-                        let start = dst.len();
+-                        caps.interpolate(
+-                            |name| matcher.capture_index(name),
+-                            subject,
+-                            replacement,
+-                            dst,
+-                        );
+-                        let end = dst.len();
+-                        matches.push(Match::new(start, end));
+-                        true
+-                    },
+-                )
++                .captures_iter_at(subject, range.start, caps, |caps| {
++                    let m = caps.get(0).unwrap();
++                    // If we've moved past our range, then we're done.
++                    if m.start() >= range_end {
++                        return false;
++                    }
++                    dst.extend(&subject[last_match..m.start()]);
++                    last_match = m.end();
++                    let start = dst.len();
++                    caps.interpolate(
++                        |name| matcher.capture_index(name),
++                        subject,
++                        replacement,
++                        dst,
++                    );
++                    let end = dst.len();
++                    matches.push(Match::new(start, end));
++                    true
++                })
+                 .map_err(io::Error::error_message)?;
++            // Now append any content after the last match up to range_end.
++            // Note that this is different from `replace_with_captures_at`,
++            // which appends all remaining content. We only want to include
++            // content up to range_end.
++            if last_match < range_end {
++                let end = cmp::min(range_end, subject.len());
++                dst.extend(&subject[last_match..end]);
++            }
+         }
+         Ok(())
+     }

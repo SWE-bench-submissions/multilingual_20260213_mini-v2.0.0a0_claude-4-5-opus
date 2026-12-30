@@ -1,0 +1,28 @@
+diff --git a/src/cluster_legacy.c b/src/cluster_legacy.c
+index 33ef7054e..cbb5b3160 100644
+--- a/src/cluster_legacy.c
++++ b/src/cluster_legacy.c
+@@ -6283,7 +6283,22 @@ void clusterCommandSetSlot(client *c) {
+      * This ensures that all replicas have the latest topology information, enabling
+      * a reliable slot ownership transfer even if the primary node went down during
+      * the process. */
+-    if (nodeIsPrimary(myself) && myself->num_replicas != 0 && !c->flag.replication_done) {
++
++    /* Skip blocking for replica acks if we're giving away our last slot
++     * and cluster_allow_replica_migration is disabled. In this case,
++     * replicas might have already migrated away via gossip (since they
++     * use the default cluster_allow_replica_migration=yes) before we
++     * can get their acks, causing a timeout error.
++     *
++     * This check ensures that when a primary is configured to not migrate
++     * after losing all slots, it won't get stuck waiting for acks from
++     * replicas that may have already left. */
++    int dominated_by_gossip = n != NULL && n != myself &&
++                              server.cluster->slots[slot] == myself &&
++                              myself->numslots == 1 &&
++                              !server.cluster_allow_replica_migration;
++
++    if (nodeIsPrimary(myself) && myself->num_replicas != 0 && !c->flag.replication_done && !dominated_by_gossip) {
+         /* Iterate through the list of replicas to check if there are any running
+          * version 7.2 or older. Replicas running on these versions do
+          * not support the CLUSTER SETSLOT command on replicas. If such a replica

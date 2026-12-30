@@ -1,0 +1,77 @@
+2026-02-04 05:46:03,469 - INFO - Creating container for tokio-rs__tokio-6752...
+2026-02-04 05:46:08,528 - INFO - Container for tokio-rs__tokio-6752 created: 15f2399bd912c36ec39df34973c1da7ccc7a68625f7e62a74c311a703f353703
+2026-02-04 05:46:09,285 - INFO - Container for tokio-rs__tokio-6752 started: 15f2399bd912c36ec39df34973c1da7ccc7a68625f7e62a74c311a703f353703
+2026-02-04 05:46:09,285 - INFO - Intermediate patch for tokio-rs__tokio-6752 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6752/patch.diff, now applying to container...
+2026-02-04 05:46:09,719 - INFO - >>>>> Applied Patch:
+Checking patch tokio-util/src/time/delay_queue.rs...
+Applied patch tokio-util/src/time/delay_queue.rs cleanly.
+
+2026-02-04 05:46:10,094 - INFO - Git diff before:
+diff --git a/tokio-util/src/time/delay_queue.rs b/tokio-util/src/time/delay_queue.rs
+index 2b33e361..f0872184 100644
+--- a/tokio-util/src/time/delay_queue.rs
++++ b/tokio-util/src/time/delay_queue.rs
+@@ -766,6 +766,13 @@ impl<T> DelayQueue<T> {
+             }
+         }
+ 
++        // If the queue is now empty, wake the waker so `poll_expired` can return `Ready(None)`.
++        if self.is_empty() {
++            if let Some(waker) = self.waker.take() {
++                waker.wake();
++            }
++        }
++
+         Expired {
+             key: Key::new(key.index),
+             data: data.inner,
+@@ -1023,6 +1030,10 @@ impl<T> DelayQueue<T> {
+         self.expired = Stack::default();
+         self.wheel = Wheel::new();
+         self.delay = None;
++
++        if let Some(waker) = self.waker.take() {
++            waker.wake();
++        }
+     }
+ 
+     /// Returns the number of elements the queue can hold without reallocating.
+2026-02-04 05:46:10,094 - INFO - Eval script for tokio-rs__tokio-6752 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6752/eval.sh; copying to container...
+2026-02-04 05:47:05,519 - INFO - Test runtime: 55.37 seconds
+2026-02-04 05:47:05,519 - INFO - Test output for tokio-rs__tokio-6752 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6752/test_output.txt
+2026-02-04 05:47:05,561 - INFO - Git diff after:
+diff --git a/tokio-util/src/time/delay_queue.rs b/tokio-util/src/time/delay_queue.rs
+index 2b33e361..f0872184 100644
+--- a/tokio-util/src/time/delay_queue.rs
++++ b/tokio-util/src/time/delay_queue.rs
+@@ -766,6 +766,13 @@ impl<T> DelayQueue<T> {
+             }
+         }
+ 
++        // If the queue is now empty, wake the waker so `poll_expired` can return `Ready(None)`.
++        if self.is_empty() {
++            if let Some(waker) = self.waker.take() {
++                waker.wake();
++            }
++        }
++
+         Expired {
+             key: Key::new(key.index),
+             data: data.inner,
+@@ -1023,6 +1030,10 @@ impl<T> DelayQueue<T> {
+         self.expired = Stack::default();
+         self.wheel = Wheel::new();
+         self.delay = None;
++
++        if let Some(waker) = self.waker.take() {
++            waker.wake();
++        }
+     }
+ 
+     /// Returns the number of elements the queue can hold without reallocating.
+2026-02-04 05:47:05,561 - INFO - Grading answer for tokio-rs__tokio-6752...
+2026-02-04 05:47:05,562 - INFO - report: {'tokio-rs__tokio-6752': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['wake_after_remove_last'], 'failure': []}, 'PASS_TO_PASS': {'success': ['expire_second_key_when_reset_to_expire_earlier', 'compact_expire_empty', 'expire_first_key_when_reset_to_expire_earlier', 'delay_queue_poll_expired_when_empty', 'compact_change_deadline', 'compact_remove_empty', 'compact_remove_remapped_keys', 'insert_in_past_fires_immediately', 'item_expiry_greater_than_wheel', 'insert_after_ready_poll', 'insert_before_first_after_poll', 'insert_in_past_after_poll_fires_immediately', 'multi_reset', 'remove_after_compact_poll', 'remove_after_compact', 'multi_immediate_delays', 'peek', 'expires_before_last_insert', 'remove_at_timer_wheel_threshold', 'remove_entry', 'reset_entry', 'reset_earlier_after_slot_starts', 'repeatedly_reset_entry_inserted_as_expired', 'reset_first_expiring_item_to_expire_later', 'remove_expired_item', 'reset_inserted_expired', 'single_immediate_delay', 'reset_twice', 'reset_much_later', 'single_short_delay', 'reset_later_after_slot_starts', 'multi_delay_at_start'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for tokio-rs__tokio-6752: resolved: True
+2026-02-04 05:47:05,562 - INFO - Attempting to stop container sweb.eval.tokio-rs__tokio-6752.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:47:24,280 - INFO - Attempting to remove container sweb.eval.tokio-rs__tokio-6752.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:47:25,040 - INFO - Container sweb.eval.tokio-rs__tokio-6752.mini-v2-final-claude-4-5-opus removed.

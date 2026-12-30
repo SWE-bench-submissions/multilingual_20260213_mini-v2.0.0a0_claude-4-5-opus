@@ -1,0 +1,15 @@
+diff --git a/gin.go b/gin.go
+index fd4fa51..e97e308 100644
+--- a/gin.go
++++ b/gin.go
+@@ -502,6 +502,10 @@ func (engine *Engine) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+ func (engine *Engine) HandleContext(c *Context) {
+ 	oldIndexValue := c.index
+ 	c.reset()
++	if c.params != nil && cap(*c.params) < int(engine.maxParams) {
++		params := make(Params, 0, engine.maxParams)
++		*c.params = params
++	}
+ 	engine.handleHTTPRequest(c)
+ 
+ 	c.index = oldIndexValue

@@ -1,0 +1,16 @@
+diff --git a/src/Carbon/Traits/Rounding.php b/src/Carbon/Traits/Rounding.php
+index c991a9b0..e16d7ba3 100644
+--- a/src/Carbon/Traits/Rounding.php
++++ b/src/Carbon/Traits/Rounding.php
+@@ -110,6 +110,11 @@ trait Rounding
+         [$value, $minimum] = $arguments;
+         $normalizedValue = floor($function(($value - $minimum) / $precision) * $precision + $minimum);
+ 
++        // Prevent floor() from returning a value greater than the original due to floating point errors
++        if ($function === 'floor' && $normalizedValue > $this->$normalizedUnit) {
++            $normalizedValue = floor(($this->$normalizedUnit - $minimum) / $precision) * $precision + $minimum;
++        }
++
+         /** @var CarbonInterface $result */
+         $result = $this->$normalizedUnit($normalizedValue);
+ 

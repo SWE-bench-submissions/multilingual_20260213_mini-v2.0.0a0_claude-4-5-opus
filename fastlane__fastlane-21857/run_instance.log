@@ -1,0 +1,45 @@
+2026-02-04 05:25:10,363 - INFO - Creating container for fastlane__fastlane-21857...
+2026-02-04 05:25:11,326 - INFO - Container for fastlane__fastlane-21857 created: 7e599e27317544bef6265d8de1baac7983d4b3fa968d365e6a991a338c9c1127
+2026-02-04 05:25:11,502 - INFO - Container for fastlane__fastlane-21857 started: 7e599e27317544bef6265d8de1baac7983d4b3fa968d365e6a991a338c9c1127
+2026-02-04 05:25:11,502 - INFO - Intermediate patch for fastlane__fastlane-21857 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fastlane__fastlane-21857/patch.diff, now applying to container...
+2026-02-04 05:25:12,090 - INFO - >>>>> Applied Patch:
+Checking patch fastlane/lib/fastlane/lane_manager_base.rb...
+Applied patch fastlane/lib/fastlane/lane_manager_base.rb cleanly.
+
+2026-02-04 05:25:12,836 - INFO - Git diff before:
+diff --git a/fastlane/lib/fastlane/lane_manager_base.rb b/fastlane/lib/fastlane/lane_manager_base.rb
+index 5fe6f9b7b..9f9051c82 100644
+--- a/fastlane/lib/fastlane/lane_manager_base.rb
++++ b/fastlane/lib/fastlane/lane_manager_base.rb
+@@ -67,7 +67,7 @@ module Fastlane
+ 
+       # Print a nice table unless in FastlaneCore::Globals.verbose? mode
+       rows = Actions.lane_context.collect do |key, content|
+-        [key, content.to_s]
++        [key, content.to_s.scrub]
+       end
+ 
+       require 'terminal-table'
+2026-02-04 05:25:12,836 - INFO - Eval script for fastlane__fastlane-21857 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fastlane__fastlane-21857/eval.sh; copying to container...
+2026-02-04 05:25:18,684 - INFO - Test runtime: 5.80 seconds
+2026-02-04 05:25:18,684 - INFO - Test output for fastlane__fastlane-21857 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/fastlane__fastlane-21857/test_output.txt
+2026-02-04 05:25:18,728 - INFO - Git diff after:
+diff --git a/fastlane/lib/fastlane/lane_manager_base.rb b/fastlane/lib/fastlane/lane_manager_base.rb
+index 5fe6f9b7b..9f9051c82 100644
+--- a/fastlane/lib/fastlane/lane_manager_base.rb
++++ b/fastlane/lib/fastlane/lane_manager_base.rb
+@@ -67,7 +67,7 @@ module Fastlane
+ 
+       # Print a nice table unless in FastlaneCore::Globals.verbose? mode
+       rows = Actions.lane_context.collect do |key, content|
+-        [key, content.to_s]
++        [key, content.to_s.scrub]
+       end
+ 
+       require 'terminal-table'
+2026-02-04 05:25:18,728 - INFO - Grading answer for fastlane__fastlane-21857...
+2026-02-04 05:25:18,728 - INFO - report: {'fastlane__fastlane-21857': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ["doesn't crash when lane_context contains non unicode text - ./fastlane/spec/lane_manager_base_spec.rb[1:1:1:3]"], 'failure': []}, 'PASS_TO_PASS': {'success': ['prints lane context - ./fastlane/spec/lane_manager_base_spec.rb[1:1:1:1]', 'prints lane context - ./fastlane/spec/lane_manager_base_spec.rb[1:1:1:2]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for fastlane__fastlane-21857: resolved: True
+2026-02-04 05:25:18,728 - INFO - Attempting to stop container sweb.eval.fastlane__fastlane-21857.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:38,218 - INFO - Attempting to remove container sweb.eval.fastlane__fastlane-21857.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:25:39,523 - INFO - Container sweb.eval.fastlane__fastlane-21857.mini-v2-final-claude-4-5-opus removed.

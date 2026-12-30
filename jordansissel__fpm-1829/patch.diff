@@ -1,0 +1,20 @@
+diff --git a/lib/fpm/package/deb.rb b/lib/fpm/package/deb.rb
+index 93d9e4d..e739ef1 100644
+--- a/lib/fpm/package/deb.rb
++++ b/lib/fpm/package/deb.rb
+@@ -775,6 +775,15 @@ class FPM::Package::Deb < FPM::Package
+   end # def fix_dependency
+ 
+   def fix_provides(provides)
++    # Debian policy only allows exact-version (=) for Provides with a version.
++    # See: https://www.debian.org/doc/debian-policy/ch-relationships.html
++    if m = provides.match(/\(\s*(<<|>>|<=|>=|<(?!=)|>(?!=))\s*/)
++      raise FPM::InvalidPackageConfiguration,
++        "Invalid Provides specification: '#{provides}'. Debian only supports " \
++        "the '=' operator in a Provides. You cannot specify '#{m[1]}'. " \
++        "See Debian Policy Manual section on Provides."
++    end
++
+     name_re = /^[^ \(]+/
+     name = provides[name_re]
+     if name =~ /[A-Z]/

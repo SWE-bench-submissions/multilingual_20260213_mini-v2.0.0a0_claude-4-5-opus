@@ -1,0 +1,51 @@
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index bbff99fc..1288b028 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -1408,6 +1408,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             }
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+ 
+@@ -1435,6 +1438,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+     public function weeksAndDays(int $weeks, int $days): static
+     {
+         $this->dayz = ($weeks * static::getDaysPerWeek()) + $days;
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2188,6 +2193,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->seconds += $interval->s * $sign;
+         $this->microseconds += $interval->microseconds * $sign;
+ 
++        $this->startDate = null;
++        $this->endDate = null;
+         $this->solveNegativeInterval();
+ 
+         return $this;
+@@ -2312,6 +2319,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->minutes = (int) round($this->minutes * $factor);
+         $this->seconds = (int) round($this->seconds * $factor);
+         $this->microseconds = (int) round($this->microseconds * $factor);
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2350,6 +2359,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             $this->invert = $interval->invert;
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+ 

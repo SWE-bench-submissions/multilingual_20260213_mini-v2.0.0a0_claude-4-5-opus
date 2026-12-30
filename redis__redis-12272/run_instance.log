@@ -1,0 +1,49 @@
+2026-02-04 05:41:58,086 - INFO - Creating container for redis__redis-12272...
+2026-02-04 05:42:03,688 - INFO - Container for redis__redis-12272 created: be5b3b4c0eefcd85dce388c860da5fcc75645bfde18e34648b21a80ad25be53a
+2026-02-04 05:42:07,995 - INFO - Container for redis__redis-12272 started: be5b3b4c0eefcd85dce388c860da5fcc75645bfde18e34648b21a80ad25be53a
+2026-02-04 05:42:07,995 - INFO - Intermediate patch for redis__redis-12272 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/redis__redis-12272/patch.diff, now applying to container...
+2026-02-04 05:42:08,185 - INFO - >>>>> Applied Patch:
+Checking patch src/t_string.c...
+Applied patch src/t_string.c cleanly.
+
+2026-02-04 05:42:08,566 - INFO - Git diff before:
+diff --git a/src/t_string.c b/src/t_string.c
+index ce095ca65..793589af4 100644
+--- a/src/t_string.c
++++ b/src/t_string.c
+@@ -506,6 +506,10 @@ void getrangeCommand(client *c) {
+     }
+     if (start < 0) start = strlen+start;
+     if (end < 0) end = strlen+end;
++    if (start > end) {
++        addReply(c,shared.emptybulk);
++        return;
++    }
+     if (start < 0) start = 0;
+     if (end < 0) end = 0;
+     if ((unsigned long long)end >= strlen) end = strlen-1;
+2026-02-04 05:42:08,566 - INFO - Eval script for redis__redis-12272 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/redis__redis-12272/eval.sh; copying to container...
+2026-02-04 05:44:12,589 - INFO - Test runtime: 123.95 seconds
+2026-02-04 05:44:12,590 - INFO - Test output for redis__redis-12272 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/redis__redis-12272/test_output.txt
+2026-02-04 05:44:12,638 - INFO - Git diff after:
+diff --git a/src/t_string.c b/src/t_string.c
+index ce095ca65..793589af4 100644
+--- a/src/t_string.c
++++ b/src/t_string.c
+@@ -506,6 +506,10 @@ void getrangeCommand(client *c) {
+     }
+     if (start < 0) start = strlen+start;
+     if (end < 0) end = strlen+end;
++    if (start > end) {
++        addReply(c,shared.emptybulk);
++        return;
++    }
+     if (start < 0) start = 0;
+     if (end < 0) end = 0;
+     if ((unsigned long long)end >= strlen) end = strlen-1;
+2026-02-04 05:44:12,638 - INFO - Grading answer for redis__redis-12272...
+2026-02-04 05:44:12,639 - INFO - report: {'redis__redis-12272': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['GETRANGE against string value', 'GETRANGE against integer-encoded value']}, 'PASS_TO_PASS': {'success': ['SETRANGE against non-existing key', 'SETRANGE against string-encoded key', 'SETRANGE against integer-encoded key', 'SETRANGE against key with wrong type', 'SETRANGE with out of range offset', 'GETRANGE against non-existing key', 'GETRANGE against wrong key type', 'GETRANGE fuzzing', 'GETRANGE with huge ranges, Github issue #1844', 'SETRANGE with huge offset'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for redis__redis-12272: resolved: False
+2026-02-04 05:44:12,639 - INFO - Attempting to stop container sweb.eval.redis__redis-12272.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:44:30,080 - INFO - Attempting to remove container sweb.eval.redis__redis-12272.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:44:31,533 - INFO - Container sweb.eval.redis__redis-12272.mini-v2-final-claude-4-5-opus removed.

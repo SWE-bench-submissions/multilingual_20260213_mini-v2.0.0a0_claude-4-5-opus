@@ -1,0 +1,30 @@
+diff --git a/hooks/src/index.js b/hooks/src/index.js
+index d51517f9..37479dd5 100644
+--- a/hooks/src/index.js
++++ b/hooks/src/index.js
+@@ -233,11 +233,20 @@ export function useReducer(reducer, initialState, init) {
+ 					}
+ 				});
+ 
+-				return shouldUpdate
+-					? prevScu
+-						? prevScu.call(this, p, s, c)
+-						: true
+-					: false;
++				if (shouldUpdate) {
++					return prevScu ? prevScu.call(this, p, s, c) : true;
++				}
++
++				// If state didn't change, we need to check if props changed.
++				// The parent might have passed new props to this child.
++				for (let i in this.props) {
++					if (i !== '__source' && !(i in p)) return true;
++				}
++				for (let i in p) {
++					if (i !== '__source' && this.props[i] !== p[i]) return true;
++				}
++
++				return prevScu ? prevScu.call(this, p, s, c) : false;
+ 			};
+ 		}
+ 	}

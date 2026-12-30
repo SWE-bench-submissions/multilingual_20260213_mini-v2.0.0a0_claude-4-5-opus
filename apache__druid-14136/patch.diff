@@ -1,0 +1,27 @@
+diff --git a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+index dc7c2520c3..c61d0e1eff 100644
+--- a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
++++ b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+@@ -25,6 +25,7 @@ import com.google.common.collect.FluentIterable;
+ import com.google.common.collect.Iterators;
+ import com.google.errorprone.annotations.concurrent.GuardedBy;
+ import org.apache.druid.java.util.common.DateTimes;
++import org.apache.druid.java.util.common.Intervals;
+ import org.apache.druid.java.util.common.UOE;
+ import org.apache.druid.java.util.common.guava.Comparators;
+ import org.apache.druid.timeline.partition.PartitionChunk;
+@@ -723,6 +724,14 @@ public class VersionedIntervalTimeline<VersionType, ObjectType extends Overshado
+   private List<TimelineObjectHolder<VersionType, ObjectType>> lookup(Interval interval, Partitions completeness)
+   {
+     List<TimelineObjectHolder<VersionType, ObjectType>> retVal = new ArrayList<>();
++    // A zero-length interval should match nothing, since it contains no time and cannot overlap
++    // with any timeline interval. Return early to avoid issues with Joda-Time's overlaps() method
++    // which does not consider a zero-length interval to be overlapping even when it has the same
++    // start instant as another interval.
++    if (Intervals.isEmpty(interval)) {
++      return retVal;
++    }
++
+     NavigableMap<Interval, TimelineEntry> timeline;
+     if (completeness == Partitions.INCOMPLETE_OK) {
+       timeline = incompletePartitionsTimeline;

@@ -1,0 +1,121 @@
+diff --git a/src/printer.rs b/src/printer.rs
+index cb80edc4..92c8066b 100644
+--- a/src/printer.rs
++++ b/src/printer.rs
+@@ -302,6 +302,78 @@ impl<'a> InteractivePrinter<'a> {
+         }
+     }
+ 
++    fn get_header_component_indent_width(&self) -> usize {
++        // Returns the width used by the header component indent
++        // panel_width + grid chars ("│ " = 2 chars) or just panel_width
++        if self.config.style_components.grid() {
++            self.panel_width + if self.panel_width > 0 { 2 } else { 0 }
++        } else {
++            self.panel_width
++        }
++    }
++
++    fn print_header_multiline(
++        &mut self,
++        handle: &mut OutputHandle,
++        content: &str,
++    ) -> Result<()> {
++        // Calculate available width for content
++        let indent_width = self.get_header_component_indent_width();
++        let available_width = self.config.term_width.saturating_sub(indent_width);
++
++        if available_width == 0 {
++            // Edge case: no space for content, just print as-is
++            writeln!(handle, "{}", content)?;
++            return Ok(());
++        }
++
++        // Track current width and split content into lines
++        // Use AnsiCodeIterator to properly handle ANSI escape sequences
++        let mut current_line = String::new();
++        let mut current_width: usize = 0;
++        let mut first_line = true;
++
++        let ansi_iterator = AnsiCodeIterator::new(content);
++        for chunk in ansi_iterator {
++            match chunk {
++                // ANSI escape codes don't take up visible width
++                (ansi, true) => {
++                    current_line.push_str(ansi);
++                }
++                // Regular text - need to check width and potentially wrap
++                (text, false) => {
++                    for c in text.chars() {
++                        let char_width = c.width().unwrap_or(0);
++
++                        if current_width + char_width > available_width && !current_line.is_empty() {
++                            // Print current line and start a new one
++                            if !first_line {
++                                self.print_header_component_indent(handle)?;
++                            }
++                            first_line = false;
++                            writeln!(handle, "{}", current_line)?;
++                            current_line = String::new();
++                            current_width = 0;
++                        }
++
++                        current_line.push(c);
++                        current_width += char_width;
++                    }
++                }
++            }
++        }
++
++        // Print remaining content
++        if !current_line.is_empty() || first_line {
++            if !first_line {
++                self.print_header_component_indent(handle)?;
++            }
++            writeln!(handle, "{}", current_line)?;
++        }
++
++        Ok(())
++    }
++
+     fn preprocess(&self, text: &str, cursor: &mut usize) -> String {
+         if self.config.tab_width > 0 {
+             return expand_tabs(text, self.config.tab_width, cursor);
+@@ -381,23 +453,26 @@ impl<'a> Printer for InteractivePrinter<'a> {
+             self.print_header_component_indent(handle)?;
+ 
+             match component {
+-                StyleComponent::HeaderFilename => writeln!(
+-                    handle,
+-                    "{}{}{}",
+-                    description
+-                        .kind()
+-                        .map(|kind| format!("{}: ", kind))
+-                        .unwrap_or_else(|| "".into()),
+-                    self.colors.header_value.paint(description.title()),
+-                    mode
+-                ),
++                StyleComponent::HeaderFilename => {
++                    let header_content = format!(
++                        "{}{}{}",
++                        description
++                            .kind()
++                            .map(|kind| format!("{}: ", kind))
++                            .unwrap_or_else(|| "".into()),
++                        self.colors.header_value.paint(description.title()),
++                        mode
++                    );
++                    self.print_header_multiline(handle, &header_content)
++                }
+ 
+                 StyleComponent::HeaderFilesize => {
+                     let bsize = metadata
+                         .size
+                         .map(|s| format!("{}", ByteSize(s)))
+                         .unwrap_or_else(|| "-".into());
+-                    writeln!(handle, "Size: {}", self.colors.header_value.paint(bsize))
++                    let header_content = format!("Size: {}", self.colors.header_value.paint(bsize));
++                    self.print_header_multiline(handle, &header_content)
+                 }
+                 _ => Ok(()),
+             }

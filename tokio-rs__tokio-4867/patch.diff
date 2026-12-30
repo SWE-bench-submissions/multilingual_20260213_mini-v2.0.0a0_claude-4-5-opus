@@ -1,0 +1,34 @@
+diff --git a/tokio/src/sync/broadcast.rs b/tokio/src/sync/broadcast.rs
+index 69ede8f8..478e2ee6 100644
+--- a/tokio/src/sync/broadcast.rs
++++ b/tokio/src/sync/broadcast.rs
+@@ -789,6 +789,17 @@ impl<T> Receiver<T> {
+             // The receiver has read all current values in the channel and there
+             // is no waiter to register
+             if waiter.is_none() && next_pos == self.next {
++                // Drop the slot lock before acquiring tail lock to prevent deadlock
++                drop(slot);
++
++                // Acquire the tail lock and check if the channel is closed
++                let tail = self.shared.tail.lock();
++
++                // Check if the channel is closed
++                if tail.closed {
++                    return Err(TryRecvError::Closed);
++                }
++
+                 return Err(TryRecvError::Empty);
+             }
+ 
+@@ -813,6 +824,11 @@ impl<T> Receiver<T> {
+                 let next_pos = slot.pos.wrapping_add(self.shared.buffer.len() as u64);
+ 
+                 if next_pos == self.next {
++                    // Channel is closed, return Closed instead of Empty
++                    if tail.closed {
++                        return Err(TryRecvError::Closed);
++                    }
++
+                     // Store the waker
+                     if let Some((waiter, waker)) = waiter {
+                         // Safety: called while locked.

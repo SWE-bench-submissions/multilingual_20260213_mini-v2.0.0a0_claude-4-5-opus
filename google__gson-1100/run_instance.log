@@ -1,0 +1,49 @@
+2026-02-04 05:29:17,477 - INFO - Creating container for google__gson-1100...
+2026-02-04 05:29:24,870 - INFO - Container for google__gson-1100 created: ca653ea43aaf2837d8113e340d0a6bf18a1fa6e4ca3b4355bb63a38ece967c16
+2026-02-04 05:29:36,957 - INFO - Container for google__gson-1100 started: ca653ea43aaf2837d8113e340d0a6bf18a1fa6e4ca3b4355bb63a38ece967c16
+2026-02-04 05:29:36,957 - INFO - Intermediate patch for google__gson-1100 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1100/patch.diff, now applying to container...
+2026-02-04 05:29:42,721 - INFO - >>>>> Applied Patch:
+Checking patch gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java...
+Applied patch gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java cleanly.
+
+2026-02-04 05:29:43,907 - INFO - Git diff before:
+diff --git a/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java b/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
+index 95eb42be..1ab606c1 100644
+--- a/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
++++ b/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
+@@ -84,6 +84,10 @@ final class DefaultDateTypeAdapter extends TypeAdapter<Date> {
+   // See issue 162
+   @Override
+   public void write(JsonWriter out, Date value) throws IOException {
++    if (value == null) {
++      out.nullValue();
++      return;
++    }
+     synchronized (localFormat) {
+       String dateFormatAsString = enUsFormat.format(value);
+       out.value(dateFormatAsString);
+2026-02-04 05:29:43,907 - INFO - Eval script for google__gson-1100 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1100/eval.sh; copying to container...
+2026-02-04 05:32:39,563 - INFO - Test runtime: 175.61 seconds
+2026-02-04 05:32:39,564 - INFO - Test output for google__gson-1100 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-1100/test_output.txt
+2026-02-04 05:32:39,620 - INFO - Git diff after:
+diff --git a/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java b/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
+index 95eb42be..1ab606c1 100644
+--- a/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
++++ b/gson/src/main/java/com/google/gson/DefaultDateTypeAdapter.java
+@@ -84,6 +84,10 @@ final class DefaultDateTypeAdapter extends TypeAdapter<Date> {
+   // See issue 162
+   @Override
+   public void write(JsonWriter out, Date value) throws IOException {
++    if (value == null) {
++      out.nullValue();
++      return;
++    }
+     synchronized (localFormat) {
+       String dateFormatAsString = enUsFormat.format(value);
+       out.value(dateFormatAsString);
+2026-02-04 05:32:39,620 - INFO - Grading answer for google__gson-1100...
+2026-02-04 05:32:39,621 - INFO - report: {'google__gson-1100': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['com.google.gson.DefaultDateTypeAdapterTest#testNullValue']}, 'PASS_TO_PASS': {'success': ['com.google.gson.DefaultDateTypeAdapterTest#testDatePattern', 'com.google.gson.DefaultDateTypeAdapterTest#testInvalidDatePattern'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for google__gson-1100: resolved: False
+2026-02-04 05:32:39,622 - INFO - Attempting to stop container sweb.eval.google__gson-1100.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:57,965 - INFO - Attempting to remove container sweb.eval.google__gson-1100.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:58,612 - INFO - Container sweb.eval.google__gson-1100.mini-v2-final-claude-4-5-opus removed.

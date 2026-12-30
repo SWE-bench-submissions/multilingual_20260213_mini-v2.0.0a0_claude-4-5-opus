@@ -1,0 +1,85 @@
+2026-02-04 05:36:40,235 - INFO - Creating container for preactjs__preact-3689...
+2026-02-04 05:36:47,148 - INFO - Container for preactjs__preact-3689 created: 84afd416927e1024d58f8aa0e015ed62d86e673232f65b8bf6b3294711cedd86
+2026-02-04 05:36:53,588 - INFO - Container for preactjs__preact-3689 started: 84afd416927e1024d58f8aa0e015ed62d86e673232f65b8bf6b3294711cedd86
+2026-02-04 05:36:53,589 - INFO - Intermediate patch for preactjs__preact-3689 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-3689/patch.diff, now applying to container...
+2026-02-04 05:36:57,650 - INFO - >>>>> Applied Patch:
+Checking patch hooks/src/index.d.ts...
+Checking patch hooks/src/index.js...
+Applied patch hooks/src/index.d.ts cleanly.
+Applied patch hooks/src/index.js cleanly.
+
+2026-02-04 05:36:58,758 - INFO - Git diff before:
+diff --git a/hooks/src/index.d.ts b/hooks/src/index.d.ts
+index a33efeaf..b8213686 100644
+--- a/hooks/src/index.d.ts
++++ b/hooks/src/index.d.ts
+@@ -1,4 +1,4 @@
+-import { PreactContext, Ref as PreactRef } from '../..';
++import { PreactContext, Ref as PreactRef, ErrorInfo } from '../..';
+ 
+ type Inputs = ReadonlyArray<unknown>;
+ 
+@@ -135,5 +135,5 @@ export function useContext<T>(context: PreactContext<T>): T;
+ export function useDebugValue<T>(value: T, formatter?: (value: T) => any): void;
+ 
+ export function useErrorBoundary(
+-	callback?: (error: any) => Promise<void> | void
++	callback?: (error: any, errorInfo: ErrorInfo) => Promise<void> | void
+ ): [any, () => void];
+diff --git a/hooks/src/index.js b/hooks/src/index.js
+index 81255112..cd3e5e8f 100644
+--- a/hooks/src/index.js
++++ b/hooks/src/index.js
+@@ -353,8 +353,8 @@ export function useErrorBoundary(cb) {
+ 	const errState = useState();
+ 	state._value = cb;
+ 	if (!currentComponent.componentDidCatch) {
+-		currentComponent.componentDidCatch = err => {
+-			if (state._value) state._value(err);
++		currentComponent.componentDidCatch = (err, errorInfo) => {
++			if (state._value) state._value(err, errorInfo);
+ 			errState[1](err);
+ 		};
+ 	}
+2026-02-04 05:36:58,758 - INFO - Eval script for preactjs__preact-3689 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-3689/eval.sh; copying to container...
+2026-02-04 05:37:25,082 - INFO - Test runtime: 26.27 seconds
+2026-02-04 05:37:25,083 - INFO - Test output for preactjs__preact-3689 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-3689/test_output.txt
+2026-02-04 05:37:25,128 - INFO - Git diff after:
+diff --git a/hooks/src/index.d.ts b/hooks/src/index.d.ts
+index a33efeaf..b8213686 100644
+--- a/hooks/src/index.d.ts
++++ b/hooks/src/index.d.ts
+@@ -1,4 +1,4 @@
+-import { PreactContext, Ref as PreactRef } from '../..';
++import { PreactContext, Ref as PreactRef, ErrorInfo } from '../..';
+ 
+ type Inputs = ReadonlyArray<unknown>;
+ 
+@@ -135,5 +135,5 @@ export function useContext<T>(context: PreactContext<T>): T;
+ export function useDebugValue<T>(value: T, formatter?: (value: T) => any): void;
+ 
+ export function useErrorBoundary(
+-	callback?: (error: any) => Promise<void> | void
++	callback?: (error: any, errorInfo: ErrorInfo) => Promise<void> | void
+ ): [any, () => void];
+diff --git a/hooks/src/index.js b/hooks/src/index.js
+index 81255112..cd3e5e8f 100644
+--- a/hooks/src/index.js
++++ b/hooks/src/index.js
+@@ -353,8 +353,8 @@ export function useErrorBoundary(cb) {
+ 	const errState = useState();
+ 	state._value = cb;
+ 	if (!currentComponent.componentDidCatch) {
+-		currentComponent.componentDidCatch = err => {
+-			if (state._value) state._value(err);
++		currentComponent.componentDidCatch = (err, errorInfo) => {
++			if (state._value) state._value(err, errorInfo);
+ 			errState[1](err);
+ 		};
+ 	}
+2026-02-04 05:37:25,128 - INFO - Grading answer for preactjs__preact-3689...
+2026-02-04 05:37:25,128 - INFO - report: {'preactjs__preact-3689': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['errorBoundary > calls the errorBoundary callback'], 'failure': []}, 'PASS_TO_PASS': {'success': ['errorBoundary > catches errors', 'errorBoundary > returns error', 'errorBoundary > does not leave a stale closure'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for preactjs__preact-3689: resolved: True
+2026-02-04 05:37:25,128 - INFO - Attempting to stop container sweb.eval.preactjs__preact-3689.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:02,247 - INFO - Attempting to remove container sweb.eval.preactjs__preact-3689.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:05,112 - INFO - Container sweb.eval.preactjs__preact-3689.mini-v2-final-claude-4-5-opus removed.

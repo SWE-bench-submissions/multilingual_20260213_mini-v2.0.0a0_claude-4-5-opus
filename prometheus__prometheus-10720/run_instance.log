@@ -1,0 +1,125 @@
+2026-02-04 05:39:21,079 - INFO - Creating container for prometheus__prometheus-10720...
+2026-02-04 05:39:23,796 - INFO - Container for prometheus__prometheus-10720 created: cd89a4a671cb2895fc02d3a5e71c2bfc73e08bad667530b78e610e06db57b42e
+2026-02-04 05:39:24,274 - INFO - Container for prometheus__prometheus-10720 started: cd89a4a671cb2895fc02d3a5e71c2bfc73e08bad667530b78e610e06db57b42e
+2026-02-04 05:39:24,275 - INFO - Intermediate patch for prometheus__prometheus-10720 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-10720/patch.diff, now applying to container...
+2026-02-04 05:39:24,433 - INFO - >>>>> Applied Patch:
+Checking patch promql/functions.go...
+Checking patch promql/parser/functions.go...
+Applied patch promql/functions.go cleanly.
+Applied patch promql/parser/functions.go cleanly.
+
+2026-02-04 05:39:24,795 - INFO - Git diff before:
+diff --git a/promql/functions.go b/promql/functions.go
+index 423c33f66..0b3a04251 100644
+--- a/promql/functions.go
++++ b/promql/functions.go
+@@ -1038,6 +1038,13 @@ func funcDayOfWeek(vals []parser.Value, args parser.Expressions, enh *EvalNodeHe
+ 	})
+ }
+ 
++// === day_of_year(v Vector) Scalar ===
++func funcDayOfYear(vals []parser.Value, args parser.Expressions, enh *EvalNodeHelper) Vector {
++	return dateWrapper(vals, enh, func(t time.Time) float64 {
++		return float64(t.YearDay())
++	})
++}
++
+ // === hour(v Vector) Scalar ===
+ func funcHour(vals []parser.Value, args parser.Expressions, enh *EvalNodeHelper) Vector {
+ 	return dateWrapper(vals, enh, func(t time.Time) float64 {
+@@ -1089,6 +1096,7 @@ var FunctionCalls = map[string]FunctionCall{
+ 	"days_in_month":      funcDaysInMonth,
+ 	"day_of_month":       funcDayOfMonth,
+ 	"day_of_week":        funcDayOfWeek,
++	"day_of_year":        funcDayOfYear,
+ 	"deg":                funcDeg,
+ 	"delta":              funcDelta,
+ 	"deriv":              funcDeriv,
+@@ -1143,7 +1151,7 @@ var FunctionCalls = map[string]FunctionCall{
+ // that can also change with change in eval time.
+ var AtModifierUnsafeFunctions = map[string]struct{}{
+ 	// Step invariant functions.
+-	"days_in_month": {}, "day_of_month": {}, "day_of_week": {},
++	"days_in_month": {}, "day_of_month": {}, "day_of_week": {}, "day_of_year": {},
+ 	"hour": {}, "minute": {}, "month": {}, "year": {},
+ 	"predict_linear": {}, "time": {},
+ 	// Uses timestamp of the argument for the result,
+diff --git a/promql/parser/functions.go b/promql/parser/functions.go
+index c4bc5ddb8..92afff8b2 100644
+--- a/promql/parser/functions.go
++++ b/promql/parser/functions.go
+@@ -132,6 +132,12 @@ var Functions = map[string]*Function{
+ 		Variadic:   1,
+ 		ReturnType: ValueTypeVector,
+ 	},
++	"day_of_year": {
++		Name:       "day_of_year",
++		ArgTypes:   []ValueType{ValueTypeVector},
++		Variadic:   1,
++		ReturnType: ValueTypeVector,
++	},
+ 	"deg": {
+ 		Name:       "deg",
+ 		ArgTypes:   []ValueType{ValueTypeVector},
+2026-02-04 05:39:24,795 - INFO - Eval script for prometheus__prometheus-10720 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-10720/eval.sh; copying to container...
+2026-02-04 05:41:38,681 - INFO - Test runtime: 133.80 seconds
+2026-02-04 05:41:38,681 - INFO - Test output for prometheus__prometheus-10720 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-10720/test_output.txt
+2026-02-04 05:41:38,726 - INFO - Git diff after:
+diff --git a/promql/functions.go b/promql/functions.go
+index 423c33f66..0b3a04251 100644
+--- a/promql/functions.go
++++ b/promql/functions.go
+@@ -1038,6 +1038,13 @@ func funcDayOfWeek(vals []parser.Value, args parser.Expressions, enh *EvalNodeHe
+ 	})
+ }
+ 
++// === day_of_year(v Vector) Scalar ===
++func funcDayOfYear(vals []parser.Value, args parser.Expressions, enh *EvalNodeHelper) Vector {
++	return dateWrapper(vals, enh, func(t time.Time) float64 {
++		return float64(t.YearDay())
++	})
++}
++
+ // === hour(v Vector) Scalar ===
+ func funcHour(vals []parser.Value, args parser.Expressions, enh *EvalNodeHelper) Vector {
+ 	return dateWrapper(vals, enh, func(t time.Time) float64 {
+@@ -1089,6 +1096,7 @@ var FunctionCalls = map[string]FunctionCall{
+ 	"days_in_month":      funcDaysInMonth,
+ 	"day_of_month":       funcDayOfMonth,
+ 	"day_of_week":        funcDayOfWeek,
++	"day_of_year":        funcDayOfYear,
+ 	"deg":                funcDeg,
+ 	"delta":              funcDelta,
+ 	"deriv":              funcDeriv,
+@@ -1143,7 +1151,7 @@ var FunctionCalls = map[string]FunctionCall{
+ // that can also change with change in eval time.
+ var AtModifierUnsafeFunctions = map[string]struct{}{
+ 	// Step invariant functions.
+-	"days_in_month": {}, "day_of_month": {}, "day_of_week": {},
++	"days_in_month": {}, "day_of_month": {}, "day_of_week": {}, "day_of_year": {},
+ 	"hour": {}, "minute": {}, "month": {}, "year": {},
+ 	"predict_linear": {}, "time": {},
+ 	// Uses timestamp of the argument for the result,
+diff --git a/promql/parser/functions.go b/promql/parser/functions.go
+index c4bc5ddb8..92afff8b2 100644
+--- a/promql/parser/functions.go
++++ b/promql/parser/functions.go
+@@ -132,6 +132,12 @@ var Functions = map[string]*Function{
+ 		Variadic:   1,
+ 		ReturnType: ValueTypeVector,
+ 	},
++	"day_of_year": {
++		Name:       "day_of_year",
++		ArgTypes:   []ValueType{ValueTypeVector},
++		Variadic:   1,
++		ReturnType: ValueTypeVector,
++	},
+ 	"deg": {
+ 		Name:       "deg",
+ 		ArgTypes:   []ValueType{ValueTypeVector},
+2026-02-04 05:41:38,726 - INFO - Grading answer for prometheus__prometheus-10720...
+2026-02-04 05:41:38,726 - INFO - report: {'prometheus__prometheus-10720': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['TestEvaluations', 'TestEvaluations/testdata/functions.test'], 'failure': []}, 'PASS_TO_PASS': {'success': ['TestEvaluations/testdata/aggregators.test', 'TestEvaluations/testdata/at_modifier.test', 'TestEvaluations/testdata/collision.test', 'TestEvaluations/testdata/histograms.test', 'TestEvaluations/testdata/literals.test', 'TestEvaluations/testdata/operators.test', 'TestEvaluations/testdata/selectors.test', 'TestEvaluations/testdata/staleness.test', 'TestEvaluations/testdata/subquery.test', 'TestEvaluations/testdata/trig_functions.test'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for prometheus__prometheus-10720: resolved: True
+2026-02-04 05:41:38,726 - INFO - Attempting to stop container sweb.eval.prometheus__prometheus-10720.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:41:57,381 - INFO - Attempting to remove container sweb.eval.prometheus__prometheus-10720.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:42:00,071 - INFO - Container sweb.eval.prometheus__prometheus-10720.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,63 @@
+diff --git a/src/Fixer/StringNotation/SimpleToComplexStringVariableFixer.php b/src/Fixer/StringNotation/SimpleToComplexStringVariableFixer.php
+index efb139ca3..b635e2f59 100644
+--- a/src/Fixer/StringNotation/SimpleToComplexStringVariableFixer.php
++++ b/src/Fixer/StringNotation/SimpleToComplexStringVariableFixer.php
+@@ -85,9 +85,10 @@ protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
+                 continue;
+             }
+ 
+-            $dollarCloseToken = $tokens[$index + 2];
++            // Find the closing curly brace (CT::T_DOLLAR_CLOSE_CURLY_BRACES)
++            $closeIndex = $this->findClosingCurlyBrace($tokens, $index + 2);
+ 
+-            if (!$dollarCloseToken->isGivenKind(CT::T_DOLLAR_CLOSE_CURLY_BRACES)) {
++            if (null === $closeIndex) {
+                 continue;
+             }
+ 
+@@ -99,12 +100,42 @@ protected function applyFix(\SplFileInfo $file, Tokens $tokens): void
+                 $tokenOfStringBeforeToken = new Token([T_ENCAPSED_AND_WHITESPACE, $newContent]);
+             }
+ 
+-            $tokens->overrideRange($index - 1, $index + 2, [
++            // Collect tokens between varname and close brace (array access tokens, etc.)
++            $middleTokens = [];
++            for ($i = $index + 2; $i < $closeIndex; ++$i) {
++                $middleTokens[] = $tokens[$i];
++            }
++
++            // Build replacement tokens
++            $replacementTokens = [
+                 $tokenOfStringBeforeToken,
+                 new Token([T_CURLY_OPEN, '{']),
+                 new Token([T_VARIABLE, '$'.$varnameToken->getContent()]),
+-                new Token([CT::T_CURLY_CLOSE, '}']),
+-            ]);
++            ];
++
++            // Add middle tokens (e.g., ['key'] or [0])
++            foreach ($middleTokens as $middleToken) {
++                $replacementTokens[] = $middleToken;
++            }
++
++            $replacementTokens[] = new Token([CT::T_CURLY_CLOSE, '}']);
++
++            $tokens->overrideRange($index - 1, $closeIndex, $replacementTokens);
++        }
++    }
++
++    /**
++     * Find the closing CT::T_DOLLAR_CLOSE_CURLY_BRACES for a T_DOLLAR_OPEN_CURLY_BRACES.
++     */
++    private function findClosingCurlyBrace(Tokens $tokens, int $startIndex): ?int
++    {
++        $count = \count($tokens);
++        for ($i = $startIndex; $i < $count; ++$i) {
++            if ($tokens[$i]->isGivenKind(CT::T_DOLLAR_CLOSE_CURLY_BRACES)) {
++                return $i;
++            }
+         }
++
++        return null;
+     }
+ }

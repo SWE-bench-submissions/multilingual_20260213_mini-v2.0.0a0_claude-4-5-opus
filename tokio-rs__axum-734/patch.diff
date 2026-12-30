@@ -1,0 +1,42 @@
+diff --git a/axum/src/routing/route.rs b/axum/src/routing/route.rs
+index f3b4a168..4ca8786c 100644
+--- a/axum/src/routing/route.rs
++++ b/axum/src/routing/route.rs
+@@ -1,5 +1,5 @@
+ use crate::{
+-    body::{boxed, Body, Empty},
++    body::{boxed, Body, Empty, HttpBody},
+     response::Response,
+ };
+ use bytes::Bytes;
+@@ -108,7 +108,29 @@ impl<B, E> Future for RouteFuture<B, E> {
+         match self.project().future.poll(cx) {
+             Poll::Ready(Ok(res)) => {
+                 let mut res = if strip_body {
+-                    res.map(|_| boxed(Empty::new()))
++                    // Get the content-length before stripping the body. The proper content-length
++                    // for HEAD responses should be the same as for GET requests.
++                    let content_length = res.body().size_hint().exact();
++
++                    let res = res.map(|_| boxed(Empty::new()));
++
++                    // Set the content-length header if we were able to determine the content length
++                    // from the body's size_hint, unless the response already has a Content-Length
++                    // header set.
++                    if let Some(content_length) = content_length {
++                        if !res.headers().contains_key(header::CONTENT_LENGTH) {
++                            let mut res = res;
++                            res.headers_mut().insert(
++                                header::CONTENT_LENGTH,
++                                HeaderValue::from(content_length),
++                            );
++                            res
++                        } else {
++                            res
++                        }
++                    } else {
++                        res
++                    }
+                 } else {
+                     res
+                 };

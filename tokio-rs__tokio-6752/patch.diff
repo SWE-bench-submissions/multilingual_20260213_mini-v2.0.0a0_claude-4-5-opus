@@ -1,0 +1,29 @@
+diff --git a/tokio-util/src/time/delay_queue.rs b/tokio-util/src/time/delay_queue.rs
+index 2b33e361..f0872184 100644
+--- a/tokio-util/src/time/delay_queue.rs
++++ b/tokio-util/src/time/delay_queue.rs
+@@ -766,6 +766,13 @@ impl<T> DelayQueue<T> {
+             }
+         }
+ 
++        // If the queue is now empty, wake the waker so `poll_expired` can return `Ready(None)`.
++        if self.is_empty() {
++            if let Some(waker) = self.waker.take() {
++                waker.wake();
++            }
++        }
++
+         Expired {
+             key: Key::new(key.index),
+             data: data.inner,
+@@ -1023,6 +1030,10 @@ impl<T> DelayQueue<T> {
+         self.expired = Stack::default();
+         self.wheel = Wheel::new();
+         self.delay = None;
++
++        if let Some(waker) = self.waker.take() {
++            waker.wake();
++        }
+     }
+ 
+     /// Returns the number of elements the queue can hold without reallocating.

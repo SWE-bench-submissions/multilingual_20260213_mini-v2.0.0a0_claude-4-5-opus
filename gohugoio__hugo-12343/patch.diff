@@ -1,0 +1,39 @@
+diff --git a/common/paths/path.go b/common/paths/path.go
+index 906270cae..e096ef4cb 100644
+--- a/common/paths/path.go
++++ b/common/paths/path.go
+@@ -375,6 +375,8 @@ func (df DirFile) String() string {
+ // Note, there is a url.PathEscape function, but that also
+ // escapes /.
+ func PathEscape(pth string) string {
++	// Escape the # character to prevent it from being interpreted as a URL fragment.
++	pth = strings.ReplaceAll(pth, "#", "%23")
+ 	u, err := url.Parse(pth)
+ 	if err != nil {
+ 		panic(err)
+diff --git a/common/paths/url.go b/common/paths/url.go
+index 75b4b644a..641e2f2c9 100644
+--- a/common/paths/url.go
++++ b/common/paths/url.go
+@@ -186,6 +186,8 @@ func UrlToFilename(s string) (string, bool) {
+ 
+ // URLEscape escapes unicode letters.
+ func URLEscape(uri string) string {
++	// Escape the # character to prevent it from being interpreted as a URL fragment.
++	uri = strings.ReplaceAll(uri, "#", "%23")
+ 	// escape unicode letters
+ 	u, err := url.Parse(uri)
+ 	if err != nil {
+diff --git a/helpers/url.go b/helpers/url.go
+index d5a613029..0d91afd07 100644
+--- a/helpers/url.go
++++ b/helpers/url.go
+@@ -39,6 +39,8 @@ func (p *PathSpec) URLizeFilename(filename string) string {
+ 
+ // URLEscape escapes unicode letters.
+ func (p *PathSpec) URLEscape(uri string) string {
++	// Escape the # character to prevent it from being interpreted as a URL fragment.
++	uri = strings.ReplaceAll(uri, "#", "%23")
+ 	// escape unicode letters
+ 	parsedURI, err := url.Parse(uri)
+ 	if err != nil {

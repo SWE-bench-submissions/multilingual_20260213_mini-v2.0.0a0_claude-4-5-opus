@@ -1,0 +1,18 @@
+diff --git a/tokio/src/fs/file.rs b/tokio/src/fs/file.rs
+index 78470664..7fedbfa1 100644
+--- a/tokio/src/fs/file.rs
++++ b/tokio/src/fs/file.rs
+@@ -601,6 +601,13 @@ impl AsyncRead for File {
+                         return Poll::Ready(Ok(()));
+                     }
+ 
++                    // If the destination buffer is empty, return immediately
++                    // without spawning a blocking operation.
++                    if dst.remaining() == 0 {
++                        *buf_cell = Some(buf);
++                        return Poll::Ready(Ok(()));
++                    }
++
+                     let std = me.std.clone();
+ 
+                     let max_buf_size = cmp::min(dst.remaining(), me.max_buf_size);

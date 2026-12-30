@@ -1,0 +1,19 @@
+diff --git a/hooks/src/index.js b/hooks/src/index.js
+index 4e1eded2..20004aa4 100644
+--- a/hooks/src/index.js
++++ b/hooks/src/index.js
+@@ -38,11 +38,11 @@ options._render = vnode => {
+ 	const hooks = currentComponent.__hooks;
+ 	if (hooks) {
+ 		if (previousComponent === currentComponent) {
++			hooks._pendingEffects.forEach(hookItem => {
++				hookItem._args = undefined;
++			});
+ 			hooks._pendingEffects = [];
+ 			currentComponent._renderCallbacks = [];
+-			hooks._list.forEach(hookItem => {
+-				if (hookItem._args) hookItem._args = undefined;
+-			});
+ 		} else {
+ 			hooks._pendingEffects.forEach(invokeCleanup);
+ 			hooks._pendingEffects.forEach(invokeEffect);

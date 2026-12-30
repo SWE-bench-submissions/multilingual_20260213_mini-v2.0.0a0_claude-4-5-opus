@@ -1,0 +1,45 @@
+diff --git a/lib/rubocop/cop/layout/leading_comment_space.rb b/lib/rubocop/cop/layout/leading_comment_space.rb
+index 068fd869f..5cd5d3ec7 100644
+--- a/lib/rubocop/cop/layout/leading_comment_space.rb
++++ b/lib/rubocop/cop/layout/leading_comment_space.rb
+@@ -93,9 +93,11 @@ module RuboCop
+         MSG = 'Missing space after `#`.'
+ 
+         def on_new_investigation # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
++          shebang_block_end_line = last_line_of_leading_shebang_block
++
+           processed_source.comments.each do |comment|
+             next unless /\A(?!#\+\+|#--)(#+[^#\s=])/.match?(comment.text)
+-            next if comment.loc.line == 1 && allowed_on_first_line?(comment)
++            next if allowed_on_first_line?(comment, shebang_block_end_line)
+             next if doxygen_comment_style?(comment)
+             next if gemfile_ruby_comment?(comment)
+             next if rbs_inline_annotation?(comment)
+@@ -111,12 +113,25 @@ module RuboCop
+ 
+         private
+ 
++        def last_line_of_leading_shebang_block
++          last_line = 0
++          processed_source.comments.each do |comment|
++            break unless comment.loc.line == last_line + 1
++            break unless shebang?(comment)
++
++            last_line = comment.loc.line
++          end
++          last_line
++        end
++
+         def hash_mark(expr)
+           range_between(expr.begin_pos, expr.begin_pos + 1)
+         end
+ 
+-        def allowed_on_first_line?(comment)
+-          shebang?(comment) || (rackup_config_file? && rackup_options?(comment))
++        def allowed_on_first_line?(comment, shebang_block_end_line)
++          return true if shebang?(comment) && comment.loc.line <= shebang_block_end_line
++
++          comment.loc.line == 1 && rackup_config_file? && rackup_options?(comment)
+         end
+ 
+         def shebang?(comment)

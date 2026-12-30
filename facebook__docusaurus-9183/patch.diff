@@ -1,0 +1,26 @@
+diff --git a/packages/docusaurus-theme-classic/src/theme/CodeBlock/Content/String.tsx b/packages/docusaurus-theme-classic/src/theme/CodeBlock/Content/String.tsx
+index e1c72d0640..e793b8933c 100644
+--- a/packages/docusaurus-theme-classic/src/theme/CodeBlock/Content/String.tsx
++++ b/packages/docusaurus-theme-classic/src/theme/CodeBlock/Content/String.tsx
+@@ -36,7 +36,7 @@ export default function CodeBlockString({
+     prism: {defaultLanguage, magicComments},
+   } = useThemeConfig();
+   const language =
+-    languageProp ?? parseLanguage(blockClassName) ?? defaultLanguage;
++    languageProp?.toLowerCase() ?? parseLanguage(blockClassName) ?? defaultLanguage;
+   const prismTheme = usePrismTheme();
+   const wordWrap = useCodeWordWrap();
+ 
+diff --git a/packages/docusaurus-theme-common/src/utils/codeBlockUtils.ts b/packages/docusaurus-theme-common/src/utils/codeBlockUtils.ts
+index 0ff41b64ba..03f401c05b 100644
+--- a/packages/docusaurus-theme-common/src/utils/codeBlockUtils.ts
++++ b/packages/docusaurus-theme-common/src/utils/codeBlockUtils.ts
+@@ -128,7 +128,7 @@ export function parseLanguage(className: string): string | undefined {
+   const languageClassName = className
+     .split(' ')
+     .find((str) => str.startsWith('language-'));
+-  return languageClassName?.replace(/language-/, '');
++  return languageClassName?.replace(/language-/, '').toLowerCase();
+ }
+ 
+ /**

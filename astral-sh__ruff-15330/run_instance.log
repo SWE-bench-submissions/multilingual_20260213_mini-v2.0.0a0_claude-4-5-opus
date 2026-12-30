@@ -1,0 +1,148 @@
+2026-02-04 05:10:41,976 - INFO - Creating container for astral-sh__ruff-15330...
+2026-02-04 05:10:41,992 - WARNING - Container sweb.eval.astral-sh__ruff-15330.mini-v2-final-claude-4-5-opus already exists. Removing and retrying...
+2026-02-04 05:11:07,858 - INFO - Container for astral-sh__ruff-15330 created: c994ac0ca77b7ffca5719545684e13a8956733a4afda6d8c85f9f3bd06452a9b
+2026-02-04 05:11:09,926 - INFO - Container for astral-sh__ruff-15330 started: c994ac0ca77b7ffca5719545684e13a8956733a4afda6d8c85f9f3bd06452a9b
+2026-02-04 05:11:09,927 - INFO - Intermediate patch for astral-sh__ruff-15330 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/astral-sh__ruff-15330/patch.diff, now applying to container...
+2026-02-04 05:11:12,060 - INFO - >>>>> Applied Patch:
+Checking patch crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs...
+Applied patch crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs cleanly.
+
+2026-02-04 05:11:13,940 - INFO - Git diff before:
+diff --git a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+index ff59462eb..7207825fd 100644
+--- a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
++++ b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+@@ -90,6 +90,8 @@ where
+     let line_end = locator.full_line_end(script_start.end());
+     let rest = locator.after(line_end);
+     let mut end_offset = None;
++    // Track the first potential closing tag in case we don't find a definitive one
++    let mut first_closing_candidate = None;
+     let mut lines = UniversalNewlineIterator::with_offset(rest, line_end);
+ 
+     while let Some(line) = lines.next() {
+@@ -112,14 +114,36 @@ where
+             // > # """
+             // > # ///
+             // ````
+-            if lines.next().is_some_and(|line| is_valid_script_line(&line)) {
++            // Check what kind of line follows this `# ///`
++            let next_line = lines.next();
++            let next_line_starts_with_triple_slash = next_line.as_ref().is_some_and(|next| {
++                script_line_content(next).is_some_and(|c| c.starts_with("///"))
++            });
++            let next_line_is_valid_content = next_line
++                .as_ref()
++                .is_some_and(|next| script_line_content(next).is_some());
++
++            if !next_line_is_valid_content {
++                // Next line is not valid embedded content - this is definitely the closing tag
++                end_offset = Some(line.full_end());
++                break;
++            } else if next_line_starts_with_triple_slash {
++                // Next line continues with `# ///` - likely inside embedded content like C# XML comments
++                continue;
++            } else {
++                // Next line is valid but not `# ///` - save as a candidate closing tag but continue
++                // looking for a more definitive end or another `# ///`
++                if first_closing_candidate.is_none() {
++                    first_closing_candidate = Some(line.full_end());
++                }
+                 continue;
+             }
+-            end_offset = Some(line.full_end());
+-            break;
+         }
+     }
+ 
++    // Use the definitive end if found, otherwise fall back to the first candidate
++    let end_offset = end_offset.or(first_closing_candidate);
++
+     // > Unclosed blocks MUST be ignored.
+     let Some(end_offset) = end_offset else {
+         return false;
+@@ -152,10 +176,6 @@ fn script_line_content(line: &str) -> Option<&str> {
+     rest.strip_prefix(' ')
+ }
+ 
+-fn is_valid_script_line(line: &str) -> bool {
+-    script_line_content(line).is_some()
+-}
+-
+ /// Returns `true` if line contains an own-line comment.
+ fn is_own_line_comment(line: &str) -> bool {
+     for char in line.chars() {
+2026-02-04 05:11:13,940 - INFO - Eval script for astral-sh__ruff-15330 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/astral-sh__ruff-15330/eval.sh; copying to container...
+2026-02-04 05:19:17,838 - INFO - Test runtime: 483.86 seconds
+2026-02-04 05:19:17,838 - INFO - Test output for astral-sh__ruff-15330 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/astral-sh__ruff-15330/test_output.txt
+2026-02-04 05:19:17,886 - INFO - Git diff after:
+diff --git a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+index ff59462eb..7207825fd 100644
+--- a/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
++++ b/crates/ruff_linter/src/rules/eradicate/rules/commented_out_code.rs
+@@ -90,6 +90,8 @@ where
+     let line_end = locator.full_line_end(script_start.end());
+     let rest = locator.after(line_end);
+     let mut end_offset = None;
++    // Track the first potential closing tag in case we don't find a definitive one
++    let mut first_closing_candidate = None;
+     let mut lines = UniversalNewlineIterator::with_offset(rest, line_end);
+ 
+     while let Some(line) = lines.next() {
+@@ -112,14 +114,36 @@ where
+             // > # """
+             // > # ///
+             // ````
+-            if lines.next().is_some_and(|line| is_valid_script_line(&line)) {
++            // Check what kind of line follows this `# ///`
++            let next_line = lines.next();
++            let next_line_starts_with_triple_slash = next_line.as_ref().is_some_and(|next| {
++                script_line_content(next).is_some_and(|c| c.starts_with("///"))
++            });
++            let next_line_is_valid_content = next_line
++                .as_ref()
++                .is_some_and(|next| script_line_content(next).is_some());
++
++            if !next_line_is_valid_content {
++                // Next line is not valid embedded content - this is definitely the closing tag
++                end_offset = Some(line.full_end());
++                break;
++            } else if next_line_starts_with_triple_slash {
++                // Next line continues with `# ///` - likely inside embedded content like C# XML comments
++                continue;
++            } else {
++                // Next line is valid but not `# ///` - save as a candidate closing tag but continue
++                // looking for a more definitive end or another `# ///`
++                if first_closing_candidate.is_none() {
++                    first_closing_candidate = Some(line.full_end());
++                }
+                 continue;
+             }
+-            end_offset = Some(line.full_end());
+-            break;
+         }
+     }
+ 
++    // Use the definitive end if found, otherwise fall back to the first candidate
++    let end_offset = end_offset.or(first_closing_candidate);
++
+     // > Unclosed blocks MUST be ignored.
+     let Some(end_offset) = end_offset else {
+         return false;
+@@ -152,10 +176,6 @@ fn script_line_content(line: &str) -> Option<&str> {
+     rest.strip_prefix(' ')
+ }
+ 
+-fn is_valid_script_line(line: &str) -> bool {
+-    script_line_content(line).is_some()
+-}
+-
+ /// Returns `true` if line contains an own-line comment.
+ fn is_own_line_comment(line: &str) -> bool {
+     for char in line.chars() {
+2026-02-04 05:19:17,886 - INFO - Grading answer for astral-sh__ruff-15330...
+2026-02-04 05:19:17,887 - INFO - report: {'astral-sh__ruff-15330': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['rules::eradicate::tests::rules::rule_commentedoutcode_path_new_era001_py_expects'], 'failure': []}, 'PASS_TO_PASS': {'success': ['rules::eradicate::detection::tests::comment_contains_code_with_sentences', 'rules::eradicate::detection::tests::comment_contains_code_with_default_allowlist', 'rules::eradicate::detection::tests::comment_contains_todo', 'rules::eradicate::rules::commented_out_code::tests::script_comment', 'rules::eradicate::rules::commented_out_code::tests::script_comment_end_precedence', 'rules::eradicate::detection::tests::comment_contains_code_with_print', 'rules::eradicate::detection::tests::comment_contains_code_with_return', 'rules::eradicate::detection::tests::comment_contains_code_with_encoding', 'rules::eradicate::detection::tests::comment_contains_code_with_multiline', 'rules::eradicate::detection::tests::comment_contains_language_injection', 'rules::eradicate::detection::tests::comment_contains_code_basic', 'rules::eradicate::detection::tests::comment_contains_code_single_line'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for astral-sh__ruff-15330: resolved: True
+2026-02-04 05:19:17,887 - INFO - Attempting to stop container sweb.eval.astral-sh__ruff-15330.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:19:36,133 - INFO - Attempting to remove container sweb.eval.astral-sh__ruff-15330.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:19:50,899 - INFO - Container sweb.eval.astral-sh__ruff-15330.mini-v2-final-claude-4-5-opus removed.

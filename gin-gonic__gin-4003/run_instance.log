@@ -1,0 +1,45 @@
+2026-02-04 05:26:19,901 - INFO - Creating container for gin-gonic__gin-4003...
+2026-02-04 05:26:34,939 - INFO - Container for gin-gonic__gin-4003 created: 5f5e68910e90cb5fd01955cf25f953ea8fcdeea21b0a85fb7dfcc0af9f8ae987
+2026-02-04 05:26:36,680 - INFO - Container for gin-gonic__gin-4003 started: 5f5e68910e90cb5fd01955cf25f953ea8fcdeea21b0a85fb7dfcc0af9f8ae987
+2026-02-04 05:26:36,680 - INFO - Intermediate patch for gin-gonic__gin-4003 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-4003/patch.diff, now applying to container...
+2026-02-04 05:26:39,877 - INFO - >>>>> Applied Patch:
+Checking patch gin.go...
+Applied patch gin.go cleanly.
+
+2026-02-04 05:26:41,979 - INFO - Git diff before:
+diff --git a/gin.go b/gin.go
+index 5ba1cf6..48cc15c 100644
+--- a/gin.go
++++ b/gin.go
+@@ -687,7 +687,7 @@ func (engine *Engine) handleHTTPRequest(c *Context) {
+ 		break
+ 	}
+ 
+-	if engine.HandleMethodNotAllowed {
++	if engine.HandleMethodNotAllowed && len(t) > 0 {
+ 		// According to RFC 7231 section 6.5.5, MUST generate an Allow header field in response
+ 		// containing a list of the target resource's currently supported methods.
+ 		allowed := make([]string, 0, len(t)-1)
+2026-02-04 05:26:41,980 - INFO - Eval script for gin-gonic__gin-4003 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-4003/eval.sh; copying to container...
+2026-02-04 05:29:09,714 - INFO - Test runtime: 147.69 seconds
+2026-02-04 05:29:09,714 - INFO - Test output for gin-gonic__gin-4003 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-4003/test_output.txt
+2026-02-04 05:29:09,763 - INFO - Git diff after:
+diff --git a/gin.go b/gin.go
+index 5ba1cf6..48cc15c 100644
+--- a/gin.go
++++ b/gin.go
+@@ -687,7 +687,7 @@ func (engine *Engine) handleHTTPRequest(c *Context) {
+ 		break
+ 	}
+ 
+-	if engine.HandleMethodNotAllowed {
++	if engine.HandleMethodNotAllowed && len(t) > 0 {
+ 		// According to RFC 7231 section 6.5.5, MUST generate an Allow header field in response
+ 		// containing a list of the target resource's currently supported methods.
+ 		allowed := make([]string, 0, len(t)-1)
+2026-02-04 05:29:09,763 - INFO - Grading answer for gin-gonic__gin-4003...
+2026-02-04 05:29:09,764 - INFO - report: {'gin-gonic__gin-4003': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['TestMethodNotAllowedNoRoute'], 'failure': []}, 'PASS_TO_PASS': {'success': [], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for gin-gonic__gin-4003: resolved: True
+2026-02-04 05:29:09,767 - INFO - Attempting to stop container sweb.eval.gin-gonic__gin-4003.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:29:45,618 - INFO - Attempting to remove container sweb.eval.gin-gonic__gin-4003.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:29:59,454 - INFO - Container sweb.eval.gin-gonic__gin-4003.mini-v2-final-claude-4-5-opus removed.

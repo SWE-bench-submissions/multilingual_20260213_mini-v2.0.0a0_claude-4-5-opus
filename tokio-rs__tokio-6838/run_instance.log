@@ -1,0 +1,73 @@
+2026-02-04 05:46:31,309 - INFO - Creating container for tokio-rs__tokio-6838...
+2026-02-04 05:46:36,278 - INFO - Container for tokio-rs__tokio-6838 created: b88ad71262f9f96b939dfa06e1473e16ccbcf6ee653e3a6ba8ae4347c50bd48e
+2026-02-04 05:46:37,777 - INFO - Container for tokio-rs__tokio-6838 started: b88ad71262f9f96b939dfa06e1473e16ccbcf6ee653e3a6ba8ae4347c50bd48e
+2026-02-04 05:46:37,777 - INFO - Intermediate patch for tokio-rs__tokio-6838 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6838/patch.diff, now applying to container...
+2026-02-04 05:46:38,028 - INFO - >>>>> Applied Patch:
+Checking patch tokio/src/net/unix/listener.rs...
+Checking patch tokio/src/net/unix/stream.rs...
+Applied patch tokio/src/net/unix/listener.rs cleanly.
+Applied patch tokio/src/net/unix/stream.rs cleanly.
+
+2026-02-04 05:46:38,292 - INFO - Git diff before:
+diff --git a/tokio/src/net/unix/listener.rs b/tokio/src/net/unix/listener.rs
+index ddd9669f..9977020a 100644
+--- a/tokio/src/net/unix/listener.rs
++++ b/tokio/src/net/unix/listener.rs
+@@ -81,7 +81,7 @@ impl UnixListener {
+         let addr = {
+             let os_str_bytes = path.as_ref().as_os_str().as_bytes();
+             if os_str_bytes.starts_with(b"\0") {
+-                StdSocketAddr::from_abstract_name(os_str_bytes)?
++                StdSocketAddr::from_abstract_name(&os_str_bytes[1..])?
+             } else {
+                 StdSocketAddr::from_pathname(path)?
+             }
+diff --git a/tokio/src/net/unix/stream.rs b/tokio/src/net/unix/stream.rs
+index 466ed21c..4c93c646 100644
+--- a/tokio/src/net/unix/stream.rs
++++ b/tokio/src/net/unix/stream.rs
+@@ -77,7 +77,7 @@ impl UnixStream {
+         let addr = {
+             let os_str_bytes = path.as_ref().as_os_str().as_bytes();
+             if os_str_bytes.starts_with(b"\0") {
+-                StdSocketAddr::from_abstract_name(os_str_bytes)?
++                StdSocketAddr::from_abstract_name(&os_str_bytes[1..])?
+             } else {
+                 StdSocketAddr::from_pathname(path)?
+             }
+2026-02-04 05:46:38,292 - INFO - Eval script for tokio-rs__tokio-6838 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6838/eval.sh; copying to container...
+2026-02-04 05:48:10,960 - INFO - Test runtime: 92.63 seconds
+2026-02-04 05:48:10,960 - INFO - Test output for tokio-rs__tokio-6838 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6838/test_output.txt
+2026-02-04 05:48:11,012 - INFO - Git diff after:
+diff --git a/tokio/src/net/unix/listener.rs b/tokio/src/net/unix/listener.rs
+index ddd9669f..9977020a 100644
+--- a/tokio/src/net/unix/listener.rs
++++ b/tokio/src/net/unix/listener.rs
+@@ -81,7 +81,7 @@ impl UnixListener {
+         let addr = {
+             let os_str_bytes = path.as_ref().as_os_str().as_bytes();
+             if os_str_bytes.starts_with(b"\0") {
+-                StdSocketAddr::from_abstract_name(os_str_bytes)?
++                StdSocketAddr::from_abstract_name(&os_str_bytes[1..])?
+             } else {
+                 StdSocketAddr::from_pathname(path)?
+             }
+diff --git a/tokio/src/net/unix/stream.rs b/tokio/src/net/unix/stream.rs
+index 466ed21c..4c93c646 100644
+--- a/tokio/src/net/unix/stream.rs
++++ b/tokio/src/net/unix/stream.rs
+@@ -77,7 +77,7 @@ impl UnixStream {
+         let addr = {
+             let os_str_bytes = path.as_ref().as_os_str().as_bytes();
+             if os_str_bytes.starts_with(b"\0") {
+-                StdSocketAddr::from_abstract_name(os_str_bytes)?
++                StdSocketAddr::from_abstract_name(&os_str_bytes[1..])?
+             } else {
+                 StdSocketAddr::from_pathname(path)?
+             }
+2026-02-04 05:48:11,012 - INFO - Grading answer for tokio-rs__tokio-6838...
+2026-02-04 05:48:11,012 - INFO - report: {'tokio-rs__tokio-6838': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['abstract_socket_name'], 'failure': []}, 'PASS_TO_PASS': {'success': ['epollhup', 'accept_read_write', 'shutdown', 'poll_write_ready', 'poll_read_ready', 'try_read_write', 'try_read_buf'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for tokio-rs__tokio-6838: resolved: True
+2026-02-04 05:48:11,013 - INFO - Attempting to stop container sweb.eval.tokio-rs__tokio-6838.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:48:34,561 - INFO - Attempting to remove container sweb.eval.tokio-rs__tokio-6838.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:48:36,384 - INFO - Container sweb.eval.tokio-rs__tokio-6838.mini-v2-final-claude-4-5-opus removed.

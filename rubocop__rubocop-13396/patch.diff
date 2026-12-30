@@ -1,0 +1,30 @@
+diff --git a/lib/rubocop/cop/style/redundant_parentheses.rb b/lib/rubocop/cop/style/redundant_parentheses.rb
+index ccf0a8030..48cb450cf 100644
+--- a/lib/rubocop/cop/style/redundant_parentheses.rb
++++ b/lib/rubocop/cop/style/redundant_parentheses.rb
+@@ -186,6 +186,7 @@ module RuboCop
+ 
+           return unless method_call_with_redundant_parentheses?(node)
+           return if call_chain_starts_with_int?(begin_node, node)
++          return if chained_keyword_block?(node)
+ 
+           offense(begin_node, 'a method call')
+         end
+@@ -285,6 +286,17 @@ module RuboCop
+           recv&.int_type? && (parent = begin_node.parent) &&
+             parent.send_type? && (parent.method?(:-@) || parent.method?(:+@))
+         end
++
++        def chained_keyword_block?(node)
++          return false unless node&.send_type?
++
++          receiver = node.receiver
++          return false unless receiver
++
++          return true if receiver.block_type? && receiver.keywords?
++
++          chained_keyword_block?(receiver)
++        end
+       end
+     end
+   end

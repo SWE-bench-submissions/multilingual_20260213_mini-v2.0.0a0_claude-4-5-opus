@@ -1,0 +1,27 @@
+diff --git a/compat/src/render.js b/compat/src/render.js
+index fa1544bb..34ddeb84 100644
+--- a/compat/src/render.js
++++ b/compat/src/render.js
+@@ -161,6 +161,22 @@ options.vnode = vnode => {
+ 				value = undefined;
+ 			}
+ 
++			// Normalize onInput to oninput so that it can be combined with
++			// an existing oninput handler from onChange normalization
++			if (/^oninput$/i.test(i)) {
++				i = 'oninput';
++				// If we already have an oninput handler, combine them (happens when
++				// both onInput and onChange are set on an input/textarea element)
++				let oldValue = normalizedProps[i];
++				if (oldValue) {
++					let newValue = value;
++					value = function(e) {
++						oldValue(e);
++						newValue(e);
++					};
++				}
++			}
++
+ 			normalizedProps[i] = value;
+ 		}
+ 

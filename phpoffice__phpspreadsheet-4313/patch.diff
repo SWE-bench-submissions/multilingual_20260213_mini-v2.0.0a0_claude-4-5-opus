@@ -1,0 +1,74 @@
+diff --git a/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php
+index 27862d7a5..768109782 100644
+--- a/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php
++++ b/src/PhpSpreadsheet/Reader/Ods/FormulaTranslator.php
+@@ -6,20 +6,38 @@ use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
+ 
+ class FormulaTranslator
+ {
++    /**
++     * Pattern to match a sheet name in ODS format.
++     * Matches either:
++     * - A quoted string like 'Sheet.Name' (can contain dots inside quotes)
++     * - An unquoted name without dots or colons
++     * Uses atomic group to prevent backtracking into partial matches.
++     */
++    private const SHEET_NAME_PATTERN = '(?>\'[^\']+\'|[^\.\:]+)';
++
++    /**
++     * Pattern to match a cell reference.
++     * Matches column letters (with optional $) followed by row numbers (with optional $).
++     */
++    private const CELL_REFERENCE_PATTERN = '\$?[A-Za-z]+\$?\d+';
++
+     public static function convertToExcelAddressValue(string $openOfficeAddress): string
+     {
+         $excelAddress = $openOfficeAddress;
+ 
++        $sheetPattern = self::SHEET_NAME_PATTERN;
++        $cellPattern = self::CELL_REFERENCE_PATTERN;
++
+         // Cell range 3-d reference
+         // As we don't support 3-d ranges, we're just going to take a quick and dirty approach
+         //  and assume that the second worksheet reference is the same as the first
+         $excelAddress = (string) preg_replace(
+             [
+-                '/\$?([^\.]+)\.([^\.]+):\$?([^\.]+)\.([^\.]+)/miu',
+-                '/\$?([^\.]+)\.([^\.]+):\.([^\.]+)/miu', // Cell range reference in another sheet
+-                '/\$?([^\.]+)\.([^\.]+)/miu', // Cell reference in another sheet
+-                '/\.([^\.]+):\.([^\.]+)/miu', // Cell range reference
+-                '/\.([^\.]+)/miu', // Simple cell reference
++                '/\$?(' . $sheetPattern . ')\.(' . $cellPattern . '):\$?(' . $sheetPattern . ')\.(' . $cellPattern . ')/miu',
++                '/\$?(' . $sheetPattern . ')\.(' . $cellPattern . '):\.(' . $cellPattern . ')/miu', // Cell range reference in another sheet
++                '/\$?(' . $sheetPattern . ')\.(' . $cellPattern . ')/miu', // Cell reference in another sheet
++                '/\.(' . $cellPattern . '):\.(' . $cellPattern . ')/miu', // Cell range reference
++                '/\.(' . $cellPattern . ')/miu', // Simple cell reference
+             ],
+             [
+                 '$1!$2:$4',
+@@ -40,6 +58,10 @@ class FormulaTranslator
+         $tKey = false;
+         $inMatrixBracesLevel = 0;
+         $inFunctionBracesLevel = 0;
++
++        $sheetPattern = self::SHEET_NAME_PATTERN;
++        $cellPattern = self::CELL_REFERENCE_PATTERN;
++
+         foreach ($temp as &$value) {
+             // @var string $value
+             // Only replace in alternate array entries (i.e. non-quoted blocks)
+@@ -48,10 +70,10 @@ class FormulaTranslator
+             if ($tKey) {
+                 $value = (string) preg_replace(
+                     [
+-                        '/\[\$?([^\.]+)\.([^\.]+):\.([^\.]+)\]/miu', // Cell range reference in another sheet
+-                        '/\[\$?([^\.]+)\.([^\.]+)\]/miu', // Cell reference in another sheet
+-                        '/\[\.([^\.]+):\.([^\.]+)\]/miu', // Cell range reference
+-                        '/\[\.([^\.]+)\]/miu', // Simple cell reference
++                        '/\[\$?(' . $sheetPattern . ')\.(' . $cellPattern . '):\.(' . $cellPattern . ')\]/miu', // Cell range reference in another sheet
++                        '/\[\$?(' . $sheetPattern . ')\.(' . $cellPattern . ')\]/miu', // Cell reference in another sheet
++                        '/\[\.(' . $cellPattern . '):\.(' . $cellPattern . ')\]/miu', // Cell range reference
++                        '/\[\.(' . $cellPattern . ')\]/miu', // Simple cell reference
+                     ],
+                     [
+                         '$1!$2:$3',

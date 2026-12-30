@@ -1,0 +1,35 @@
+diff --git a/src/assets.rs b/src/assets.rs
+index f87d3934..688d39bf 100644
+--- a/src/assets.rs
++++ b/src/assets.rs
+@@ -205,8 +205,30 @@ impl HighlightingAssets {
+     ) -> Result<SyntaxReferenceInSet> {
+         let path = path.as_ref();
+ 
++        // First try the original path
+         let syntax_match = mapping.get_syntax_for(path);
+ 
++        // If no match, try with ignored suffixes stripped
++        let syntax_match = match syntax_match {
++            None => {
++                // Try stripping the ignored suffix from the file name and match again
++                let file_name = path.file_name().unwrap_or_default();
++                if let Some(file_str) = file_name.to_str() {
++                    if let Some(stripped_file_name) = mapping.ignored_suffixes.strip_suffix(file_str) {
++                        // Replace the file name in the path with the stripped version
++                        let mut stripped_path = path.to_path_buf();
++                        stripped_path.set_file_name(stripped_file_name);
++                        mapping.get_syntax_for(&stripped_path)
++                    } else {
++                        None
++                    }
++                } else {
++                    None
++                }
++            }
++            other => other,
++        };
++
+         if let Some(MappingTarget::MapToUnknown) = syntax_match {
+             return Err(Error::UndetectedSyntax(path.to_string_lossy().into()));
+         }

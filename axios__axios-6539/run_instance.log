@@ -1,0 +1,49 @@
+2026-02-04 05:11:42,909 - INFO - Creating container for axios__axios-6539...
+2026-02-04 05:11:49,257 - INFO - Container for axios__axios-6539 created: acb04041b87420f51e14025f4cbc4b19865f919ed18cde2e71c5014de00471fa
+2026-02-04 05:11:50,210 - INFO - Container for axios__axios-6539 started: acb04041b87420f51e14025f4cbc4b19865f919ed18cde2e71c5014de00471fa
+2026-02-04 05:11:50,211 - INFO - Intermediate patch for axios__axios-6539 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-6539/patch.diff, now applying to container...
+2026-02-04 05:11:50,662 - INFO - >>>>> Applied Patch:
+Checking patch lib/helpers/isAbsoluteURL.js...
+Applied patch lib/helpers/isAbsoluteURL.js cleanly.
+
+2026-02-04 05:11:50,798 - INFO - Git diff before:
+diff --git a/lib/helpers/isAbsoluteURL.js b/lib/helpers/isAbsoluteURL.js
+index 4747a45..e0c00f3 100644
+--- a/lib/helpers/isAbsoluteURL.js
++++ b/lib/helpers/isAbsoluteURL.js
+@@ -8,8 +8,8 @@
+  * @returns {boolean} True if the specified URL is absolute, otherwise false
+  */
+ export default function isAbsoluteURL(url) {
+-  // A URL is considered absolute if it begins with "<scheme>://" or "//" (protocol-relative URL).
++  // A URL is considered absolute if it begins with "<scheme>://"
+   // RFC 3986 defines scheme name as a sequence of characters beginning with a letter and followed
+   // by any combination of letters, digits, plus, period, or hyphen.
+-  return /^([a-z][a-z\d+\-.]*:)?\/\//i.test(url);
++  return /^[a-z][a-z\d+\-.]*:\/\//i.test(url);
+ }
+2026-02-04 05:11:50,798 - INFO - Eval script for axios__axios-6539 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-6539/eval.sh; copying to container...
+2026-02-04 05:11:56,187 - INFO - Test runtime: 5.31 seconds
+2026-02-04 05:11:56,187 - INFO - Test output for axios__axios-6539 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-6539/test_output.txt
+2026-02-04 05:11:56,231 - INFO - Git diff after:
+diff --git a/lib/helpers/isAbsoluteURL.js b/lib/helpers/isAbsoluteURL.js
+index 4747a45..e0c00f3 100644
+--- a/lib/helpers/isAbsoluteURL.js
++++ b/lib/helpers/isAbsoluteURL.js
+@@ -8,8 +8,8 @@
+  * @returns {boolean} True if the specified URL is absolute, otherwise false
+  */
+ export default function isAbsoluteURL(url) {
+-  // A URL is considered absolute if it begins with "<scheme>://" or "//" (protocol-relative URL).
++  // A URL is considered absolute if it begins with "<scheme>://"
+   // RFC 3986 defines scheme name as a sequence of characters beginning with a letter and followed
+   // by any combination of letters, digits, plus, period, or hyphen.
+-  return /^([a-z][a-z\d+\-.]*:)?\/\//i.test(url);
++  return /^[a-z][a-z\d+\-.]*:\/\//i.test(url);
+ }
+2026-02-04 05:11:56,231 - INFO - Grading answer for axios__axios-6539...
+2026-02-04 05:11:56,231 - INFO - report: {'axios__axios-6539': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['Server-Side Request Forgery (SSRF) should not fetch bad server'], 'failure': []}, 'PASS_TO_PASS': {'success': [], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for axios__axios-6539: resolved: True
+2026-02-04 05:11:56,231 - INFO - Attempting to stop container sweb.eval.axios__axios-6539.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:12:25,512 - INFO - Attempting to remove container sweb.eval.axios__axios-6539.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:12:25,818 - INFO - Container sweb.eval.axios__axios-6539.mini-v2-final-claude-4-5-opus removed.

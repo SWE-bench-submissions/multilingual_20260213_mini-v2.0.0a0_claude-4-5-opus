@@ -1,0 +1,50 @@
+diff --git a/py/modthread.c b/py/modthread.c
+index 51d63e470..76084a63d 100644
+--- a/py/modthread.c
++++ b/py/modthread.c
+@@ -151,6 +151,9 @@ typedef struct _thread_entry_args_t {
+     mp_obj_t fun;
+     size_t n_args;
+     size_t n_kw;
++    // Used to communicate thread ID back to the caller
++    volatile uintptr_t thread_id;
++    volatile int ready;
+     mp_obj_t args[];
+ } thread_entry_args_t;
+ 
+@@ -180,6 +183,10 @@ STATIC void *thread_entry(void *args_in) {
+     mp_locals_set(args->dict_locals);
+     mp_globals_set(args->dict_globals);
+ 
++    // Signal to the caller that the thread ID is ready (before acquiring GIL to avoid deadlock)
++    args->thread_id = (uintptr_t)mp_thread_get_state();
++    args->ready = 1;
++
+     MP_THREAD_GIL_ENTER();
+ 
+     // signal that we are set up and running
+@@ -267,10 +274,23 @@ STATIC mp_obj_t mod_thread_start_new_thread(size_t n_args, const mp_obj_t *args)
+     // set the function for thread entry
+     th_args->fun = args[0];
+ 
++    // Initialize the ready flag
++    th_args->ready = 0;
++
+     // spawn the thread!
+     mp_thread_create(thread_entry, th_args, &th_args->stack_size);
+ 
+-    return mp_const_none;
++    // Wait for the thread to signal that its ID is ready
++    // We need to release the GIL to let the new thread start and set the thread ID
++    MP_THREAD_GIL_EXIT();
++    while (!th_args->ready) {
++        // Busy wait - the thread will set ready very quickly
++        // (it sets ready before acquiring the GIL)
++    }
++    uintptr_t thread_id = th_args->thread_id;
++    MP_THREAD_GIL_ENTER();
++
++    return mp_obj_new_int_from_uint(thread_id);
+ }
+ STATIC MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(mod_thread_start_new_thread_obj, 2, 3, mod_thread_start_new_thread);
+ 

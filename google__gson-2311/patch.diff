@@ -1,0 +1,33 @@
+diff --git a/gson/src/main/java/com/google/gson/JsonPrimitive.java b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+index 66dacfe5..84f9a2d1 100644
+--- a/gson/src/main/java/com/google/gson/JsonPrimitive.java
++++ b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+@@ -254,7 +254,12 @@ public final class JsonPrimitive extends JsonElement {
+     }
+     // Using recommended hashing algorithm from Effective Java for longs and doubles
+     if (isIntegral(this)) {
+-      long value = getAsNumber().longValue();
++      Number number = getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger.hashCode() instead
++      if (number instanceof BigInteger) {
++        return number.hashCode();
++      }
++      long value = number.longValue();
+       return (int) (value ^ (value >>> 32));
+     }
+     if (value instanceof Number) {
+@@ -282,7 +287,13 @@ public final class JsonPrimitive extends JsonElement {
+       return other.value == null;
+     }
+     if (isIntegral(this) && isIntegral(other)) {
+-      return getAsNumber().longValue() == other.getAsNumber().longValue();
++      Number thisNumber = getAsNumber();
++      Number otherNumber = other.getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger comparison
++      if (thisNumber instanceof BigInteger || otherNumber instanceof BigInteger) {
++        return getAsBigInteger().equals(other.getAsBigInteger());
++      }
++      return thisNumber.longValue() == otherNumber.longValue();
+     }
+     if (value instanceof Number && other.value instanceof Number) {
+       double a = getAsNumber().doubleValue();

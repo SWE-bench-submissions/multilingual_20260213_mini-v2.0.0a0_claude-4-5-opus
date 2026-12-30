@@ -1,0 +1,49 @@
+2026-02-04 05:19:18,665 - INFO - Creating container for briannesbitt__carbon-2665...
+2026-02-04 05:19:21,145 - INFO - Container for briannesbitt__carbon-2665 created: b453854a9eb571e06cd346529da3e2e7006ab0faa71368edd831ffe73966db44
+2026-02-04 05:19:21,439 - INFO - Container for briannesbitt__carbon-2665 started: b453854a9eb571e06cd346529da3e2e7006ab0faa71368edd831ffe73966db44
+2026-02-04 05:19:21,439 - INFO - Intermediate patch for briannesbitt__carbon-2665 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2665/patch.diff, now applying to container...
+2026-02-04 05:19:21,563 - INFO - >>>>> Applied Patch:
+Checking patch src/Carbon/Traits/Rounding.php...
+Applied patch src/Carbon/Traits/Rounding.php cleanly.
+
+2026-02-04 05:19:21,829 - INFO - Git diff before:
+diff --git a/src/Carbon/Traits/Rounding.php b/src/Carbon/Traits/Rounding.php
+index c991a9b0..e16d7ba3 100644
+--- a/src/Carbon/Traits/Rounding.php
++++ b/src/Carbon/Traits/Rounding.php
+@@ -110,6 +110,11 @@ trait Rounding
+         [$value, $minimum] = $arguments;
+         $normalizedValue = floor($function(($value - $minimum) / $precision) * $precision + $minimum);
+ 
++        // Prevent floor() from returning a value greater than the original due to floating point errors
++        if ($function === 'floor' && $normalizedValue > $this->$normalizedUnit) {
++            $normalizedValue = floor(($this->$normalizedUnit - $minimum) / $precision) * $precision + $minimum;
++        }
++
+         /** @var CarbonInterface $result */
+         $result = $this->$normalizedUnit($normalizedValue);
+2026-02-04 05:19:21,830 - INFO - Eval script for briannesbitt__carbon-2665 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2665/eval.sh; copying to container...
+2026-02-04 05:19:22,736 - INFO - Test runtime: 0.86 seconds
+2026-02-04 05:19:22,736 - INFO - Test output for briannesbitt__carbon-2665 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2665/test_output.txt
+2026-02-04 05:19:22,796 - INFO - Git diff after:
+diff --git a/src/Carbon/Traits/Rounding.php b/src/Carbon/Traits/Rounding.php
+index c991a9b0..e16d7ba3 100644
+--- a/src/Carbon/Traits/Rounding.php
++++ b/src/Carbon/Traits/Rounding.php
+@@ -110,6 +110,11 @@ trait Rounding
+         [$value, $minimum] = $arguments;
+         $normalizedValue = floor($function(($value - $minimum) / $precision) * $precision + $minimum);
+ 
++        // Prevent floor() from returning a value greater than the original due to floating point errors
++        if ($function === 'floor' && $normalizedValue > $this->$normalizedUnit) {
++            $normalizedValue = floor(($this->$normalizedUnit - $minimum) / $precision) * $precision + $minimum;
++        }
++
+         /** @var CarbonInterface $result */
+         $result = $this->$normalizedUnit($normalizedValue);
+2026-02-04 05:19:22,796 - INFO - Grading answer for briannesbitt__carbon-2665...
+2026-02-04 05:19:22,797 - INFO - report: {'briannesbitt__carbon-2665': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['Round > Floor year'], 'failure': []}, 'PASS_TO_PASS': {'success': ['Round > Round with default unit', 'Round > Round with strings', 'Round > Round with strings exception', 'Round > Round with interval', 'Round > Round with interval exception', 'Round > Round with base unit', 'Round > Round with meta unit', 'Round > Round week', 'Round > Ceil month', 'Round > Round invalid argument'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for briannesbitt__carbon-2665: resolved: True
+2026-02-04 05:19:22,797 - INFO - Attempting to stop container sweb.eval.briannesbitt__carbon-2665.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:19:46,603 - INFO - Attempting to remove container sweb.eval.briannesbitt__carbon-2665.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:19:51,745 - INFO - Container sweb.eval.briannesbitt__carbon-2665.mini-v2-final-claude-4-5-opus removed.

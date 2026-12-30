@@ -1,0 +1,49 @@
+2026-02-04 05:26:04,140 - INFO - Creating container for gin-gonic__gin-2755...
+2026-02-04 05:26:07,224 - INFO - Container for gin-gonic__gin-2755 created: 76812919e0c9f33563455414b18b262f0078f7315555844a1d1aa68dd0e8fbde
+2026-02-04 05:26:08,194 - INFO - Container for gin-gonic__gin-2755 started: 76812919e0c9f33563455414b18b262f0078f7315555844a1d1aa68dd0e8fbde
+2026-02-04 05:26:08,194 - INFO - Intermediate patch for gin-gonic__gin-2755 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-2755/patch.diff, now applying to container...
+2026-02-04 05:26:09,191 - INFO - >>>>> Applied Patch:
+Checking patch gin.go...
+Applied patch gin.go cleanly.
+
+2026-02-04 05:26:09,540 - INFO - Git diff before:
+diff --git a/gin.go b/gin.go
+index fd4fa51..e97e308 100644
+--- a/gin.go
++++ b/gin.go
+@@ -502,6 +502,10 @@ func (engine *Engine) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+ func (engine *Engine) HandleContext(c *Context) {
+ 	oldIndexValue := c.index
+ 	c.reset()
++	if c.params != nil && cap(*c.params) < int(engine.maxParams) {
++		params := make(Params, 0, engine.maxParams)
++		*c.params = params
++	}
+ 	engine.handleHTTPRequest(c)
+ 
+ 	c.index = oldIndexValue
+2026-02-04 05:26:09,540 - INFO - Eval script for gin-gonic__gin-2755 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-2755/eval.sh; copying to container...
+2026-02-04 05:29:02,079 - INFO - Test runtime: 172.50 seconds
+2026-02-04 05:29:02,080 - INFO - Test output for gin-gonic__gin-2755 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/gin-gonic__gin-2755/test_output.txt
+2026-02-04 05:29:02,119 - INFO - Git diff after:
+diff --git a/gin.go b/gin.go
+index fd4fa51..e97e308 100644
+--- a/gin.go
++++ b/gin.go
+@@ -502,6 +502,10 @@ func (engine *Engine) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+ func (engine *Engine) HandleContext(c *Context) {
+ 	oldIndexValue := c.index
+ 	c.reset()
++	if c.params != nil && cap(*c.params) < int(engine.maxParams) {
++		params := make(Params, 0, engine.maxParams)
++		*c.params = params
++	}
+ 	engine.handleHTTPRequest(c)
+ 
+ 	c.index = oldIndexValue
+2026-02-04 05:29:02,119 - INFO - Grading answer for gin-gonic__gin-2755...
+2026-02-04 05:29:02,120 - INFO - report: {'gin-gonic__gin-2755': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['TestTreeInvalidParamsType']}, 'PASS_TO_PASS': {'success': ['TestTreeAddAndGet', 'TestTreeWildcard', 'TestTreeWildcardConflict', 'TestTreeChildConflict', 'TestTreeDupliatePath', 'TestTreeCatchAllConflict', 'TestTreeCatchAllConflictRoot', 'TestTreeCatchMaxParams', 'TestTreeDoubleWildcard', 'TestTreeTrailingSlashRedirect', 'TestTreeRootTrailingSlashRedirect', 'TestTreeFindCaseInsensitivePath', 'TestTreeInvalidNodeType'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for gin-gonic__gin-2755: resolved: False
+2026-02-04 05:29:02,120 - INFO - Attempting to stop container sweb.eval.gin-gonic__gin-2755.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:29:22,860 - INFO - Attempting to remove container sweb.eval.gin-gonic__gin-2755.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:29:24,853 - INFO - Container sweb.eval.gin-gonic__gin-2755.mini-v2-final-claude-4-5-opus removed.

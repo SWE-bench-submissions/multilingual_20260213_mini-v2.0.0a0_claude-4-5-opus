@@ -1,0 +1,20 @@
+diff --git a/hugolib/content_map_page.go b/hugolib/content_map_page.go
+index 66baea3d1..1a9d58af1 100644
+--- a/hugolib/content_map_page.go
++++ b/hugolib/content_map_page.go
+@@ -935,6 +935,15 @@ func newPageMap(i int, s *Site, mcache *dynacache.Cache, pageTrees *pageTrees) *
+ 					if p.File() != nil {
+ 						add(p.File().FileInfo().Meta().PathInfo.BaseNameNoIdentifier(), p)
+ 					}
++					if p.PathInfo() != nil {
++						// Also add by PathInfo, which is the canonical page path.
++						// This is needed for pages from content adapters, where File()
++						// may point to the _content.gotmpl file rather than the page itself.
++						pageBaseNameNoIdentifier := p.PathInfo().BaseNameNoIdentifier()
++						if p.File() == nil || p.File().FileInfo().Meta().PathInfo.BaseNameNoIdentifier() != pageBaseNameNoIdentifier {
++							add(pageBaseNameNoIdentifier, p)
++						}
++					}
+ 					return false, nil
+ 				},
+ 			}

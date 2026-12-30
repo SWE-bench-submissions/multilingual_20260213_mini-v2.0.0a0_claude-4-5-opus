@@ -1,0 +1,202 @@
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index 2d9c5e1..32fe5cf 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -20,6 +20,7 @@ import AxiosHeaders from '../core/AxiosHeaders.js';
+ import AxiosTransformStream from '../helpers/AxiosTransformStream.js';
+ import EventEmitter from 'events';
+ import ZlibHeaderTransformStream from '../helpers/ZlibHeaderTransformStream.js';
++import formDataToStream from '../helpers/formDataToStream.js';
+ 
+ const zlibOptions = {
+   flush: zlib.constants.Z_SYNC_FLUSH,
+@@ -111,11 +112,23 @@ function setProxy(options, configProxy, location) {
+   };
+ }
+ 
++/**
++ * Determines if the given thing is a spec-compliant FormData (i.e. native browser/node FormData)
++ * that doesn't have the getHeaders method (like the form-data npm package has).
++ *
++ * @param {*} thing The thing to test
++ * @returns {boolean}
++ */
++const isSpecCompliantFormData = (thing) => {
++  return !!thing && utils.isFunction(thing.append) && thing[Symbol.toStringTag] === 'FormData' && thing[Symbol.iterator] && !utils.isFunction(thing.getHeaders);
++};
++
+ const isHttpAdapterSupported = typeof process !== 'undefined' && utils.kindOf(process) === 'process';
+ 
+ /*eslint consistent-return:0*/
+ export default isHttpAdapterSupported && function httpAdapter(config) {
+   return new Promise(function dispatchHttpRequest(resolvePromise, rejectPromise) {
++    (async function() {
+     let data = config.data;
+     const responseType = config.responseType;
+     const responseEncoding = config.responseEncoding;
+@@ -243,8 +256,13 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     let maxUploadRate = undefined;
+     let maxDownloadRate = undefined;
+ 
++    let convertBodyToStream;
++
++    // support for spec compliant FormData objects (Node.js 18+ native FormData)
++    if (utils.isFormData(data) && isSpecCompliantFormData(data)) {
++      convertBodyToStream = formDataToStream(data, headers);
+     // support for https://www.npmjs.com/package/form-data api
+-    if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
++    } else if (utils.isFormData(data) && utils.isFunction(data.getHeaders)) {
+       headers.set(data.getHeaders());
+     } else if (data && !utils.isStream(data)) {
+       if (Buffer.isBuffer(data)) {
+@@ -273,6 +291,15 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+       }
+     }
+ 
++    // Await the FormData conversion if needed
++    if (convertBodyToStream) {
++      try {
++        data = await convertBodyToStream;
++      } catch (err) {
++        return reject(AxiosError.from(err, AxiosError.ERR_BAD_REQUEST, config));
++      }
++    }
++
+     const contentLength = utils.toFiniteNumber(headers.getContentLength());
+ 
+     if (utils.isArray(maxRate)) {
+@@ -611,6 +638,7 @@ export default isHttpAdapterSupported && function httpAdapter(config) {
+     } else {
+       req.end(data);
+     }
++    })();
+   });
+ }
+ 
+diff --git a/lib/helpers/formDataToStream.js b/lib/helpers/formDataToStream.js
+new file mode 100644
+index 0000000..ce755f5
+--- /dev/null
++++ b/lib/helpers/formDataToStream.js
+@@ -0,0 +1,121 @@
++import {Readable} from 'stream';
++
++const BOUNDARY_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
++
++const CRLF = '\r\n';
++const CRLF_BYTES = Buffer.from(CRLF);
++const CRLF_BYTES_COUNT = 2;
++
++/**
++ * @param {number} length
++ * @returns {string}
++ */
++function generateBoundary(length = 16) {
++  let boundary = '';
++  while (length--) {
++    boundary += BOUNDARY_ALPHABET[Math.random() * BOUNDARY_ALPHABET.length | 0];
++  }
++  return boundary;
++}
++
++/**
++ * Escape a string for use in a multipart/form-data header
++ * @param {string} value
++ * @returns {string}
++ */
++function escapeHeaderParam(value) {
++  return value.replace(/[\r\n"]/g, (match) => {
++    return ({'\r': '%0D', '\n': '%0A', '"': '%22'})[match];
++  });
++}
++
++/**
++ * Render multipart headers
++ * @param {string} boundary
++ * @param {string} name
++ * @param {string} [filename]
++ * @param {string} [contentType]
++ * @returns {string}
++ */
++function renderHeaders(boundary, name, filename, contentType) {
++  let header = `--${boundary}${CRLF}Content-Disposition: form-data; name="${escapeHeaderParam(name)}"`;
++
++  if (filename) {
++    header += `; filename="${escapeHeaderParam(filename)}"`;
++  }
++
++  if (contentType) {
++    header += `${CRLF}Content-Type: ${contentType}`;
++  }
++
++  return header + CRLF + CRLF;
++}
++
++/**
++ * Converts FormData object to a stream with multipart/form-data encoding
++ *
++ * @param {FormData} form - The FormData instance
++ * @param {Object} [headersHandler] - An AxiosHeaders instance or object to set Content-Type
++ * @param {Object} [options]
++ * @returns {Readable}
++ */
++export default async function formDataToStream(form, headersHandler, options) {
++  const boundary = (options && options.boundary) || generateBoundary();
++  const boundaryBytes = Buffer.from(`--${boundary}${CRLF}`);
++  const footerBytes = Buffer.from(`${CRLF}--${boundary}--${CRLF}`);
++
++  let contentLength = 0;
++  const parts = [];
++
++  for (const [name, value] of form) {
++    const isFile = typeof value === 'object';
++
++    if (isFile) {
++      const filename = value.name || 'blob';
++      const contentType = value.type || 'application/octet-stream';
++      const header = renderHeaders(boundary, name, filename, contentType);
++      const headerBytes = Buffer.from(header);
++
++      // Get the blob/file data as ArrayBuffer and convert to Buffer
++      const data = Buffer.from(await value.arrayBuffer());
++
++      contentLength += headerBytes.length + data.length + CRLF_BYTES_COUNT;
++
++      parts.push(headerBytes, data, CRLF_BYTES);
++    } else {
++      const header = renderHeaders(boundary, name);
++      const headerBytes = Buffer.from(header);
++      const data = Buffer.from(String(value));
++
++      contentLength += headerBytes.length + data.length + CRLF_BYTES_COUNT;
++
++      parts.push(headerBytes, data, CRLF_BYTES);
++    }
++  }
++
++  // Add footer
++  contentLength += footerBytes.length - CRLF_BYTES_COUNT; // -2 because the last CRLF is replaced by footer
++
++  // Remove the last CRLF and add footer
++  if (parts.length > 0) {
++    parts.pop(); // Remove last CRLF
++    contentLength -= CRLF_BYTES_COUNT;
++  }
++  parts.push(footerBytes);
++  contentLength += footerBytes.length;
++
++  // Set headers
++  if (headersHandler) {
++    headersHandler.set('Content-Type', `multipart/form-data; boundary=${boundary}`);
++    if (Number.isFinite(contentLength)) {
++      headersHandler.set('Content-Length', contentLength, false);
++    }
++  }
++
++  // Create and return readable stream
++  return Readable.from((async function* () {
++    for (const part of parts) {
++      yield part;
++    }
++  })());
++}

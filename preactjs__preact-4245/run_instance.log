@@ -1,0 +1,55 @@
+2026-02-04 05:36:58,931 - INFO - Creating container for preactjs__preact-4245...
+2026-02-04 05:37:09,050 - INFO - Container for preactjs__preact-4245 created: fcd6a6fa8e00e677a85b52bb6aa8ac0bdfedb8c339ddcc8a95fbbd5177de6b59
+2026-02-04 05:37:17,240 - INFO - Container for preactjs__preact-4245 started: fcd6a6fa8e00e677a85b52bb6aa8ac0bdfedb8c339ddcc8a95fbbd5177de6b59
+2026-02-04 05:37:17,240 - INFO - Intermediate patch for preactjs__preact-4245 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4245/patch.diff, now applying to container...
+2026-02-04 05:37:21,837 - INFO - >>>>> Applied Patch:
+Checking patch src/render.js...
+Applied patch src/render.js cleanly.
+
+2026-02-04 05:37:22,400 - INFO - Git diff before:
+diff --git a/src/render.js b/src/render.js
+index 1ee326bc..3da60bb9 100644
+--- a/src/render.js
++++ b/src/render.js
+@@ -31,6 +31,13 @@ export function render(vnode, parentDom, replaceNode) {
+ 	vnode = ((!isHydrating && replaceNode) || parentDom)._children =
+ 		createElement(Fragment, null, [vnode]);
+ 
++	// Transfer the _mask from the old root vnode to the new one.
++	// This ensures that useId generates unique IDs across multiple
++	// render() calls on the same DOM node.
++	if (oldVNode && oldVNode._mask) {
++		vnode._mask = oldVNode._mask;
++	}
++
+ 	// List of effects that need to be called after diffing.
+ 	let commitQueue = [],
+ 		refQueue = [];
+2026-02-04 05:37:22,400 - INFO - Eval script for preactjs__preact-4245 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4245/eval.sh; copying to container...
+2026-02-04 05:37:36,746 - INFO - Test runtime: 14.31 seconds
+2026-02-04 05:37:36,746 - INFO - Test output for preactjs__preact-4245 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4245/test_output.txt
+2026-02-04 05:37:36,839 - INFO - Git diff after:
+diff --git a/src/render.js b/src/render.js
+index 1ee326bc..3da60bb9 100644
+--- a/src/render.js
++++ b/src/render.js
+@@ -31,6 +31,13 @@ export function render(vnode, parentDom, replaceNode) {
+ 	vnode = ((!isHydrating && replaceNode) || parentDom)._children =
+ 		createElement(Fragment, null, [vnode]);
+ 
++	// Transfer the _mask from the old root vnode to the new one.
++	// This ensures that useId generates unique IDs across multiple
++	// render() calls on the same DOM node.
++	if (oldVNode && oldVNode._mask) {
++		vnode._mask = oldVNode._mask;
++	}
++
+ 	// List of effects that need to be called after diffing.
+ 	let commitQueue = [],
+ 		refQueue = [];
+2026-02-04 05:37:36,839 - INFO - Grading answer for preactjs__preact-4245...
+2026-02-04 05:37:36,840 - INFO - report: {'preactjs__preact-4245': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['useId > should return a unique id across invocations of render'], 'failure': []}, 'PASS_TO_PASS': {'success': ['useId > keeps the id consistent after an update', 'useId > ids are unique according to dom-depth', 'useId > ids are unique across siblings', 'useId > correctly handles new elements', 'useId > matches with rts', 'useId > matches with rts after hydration', 'useId > should be unique across Fragments', 'useId > should match implicite Fragments with RTS', 'useId > should skip component top level Fragment child', 'useId > should skip over HTML', 'useId > should reset for each renderToString roots', 'useId > should work with conditional components'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for preactjs__preact-4245: resolved: True
+2026-02-04 05:37:36,897 - INFO - Attempting to stop container sweb.eval.preactjs__preact-4245.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:04,247 - INFO - Attempting to remove container sweb.eval.preactjs__preact-4245.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:05,113 - INFO - Container sweb.eval.preactjs__preact-4245.mini-v2-final-claude-4-5-opus removed.

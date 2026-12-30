@@ -1,0 +1,57 @@
+2026-02-04 05:10:42,011 - INFO - Creating container for axios__axios-4731...
+2026-02-04 05:10:57,559 - INFO - Container for axios__axios-4731 created: b07f1f0967a936bc26bec152b13473f08750bc2cf9c4b58507283f70d14e82c7
+2026-02-04 05:11:03,513 - INFO - Container for axios__axios-4731 started: b07f1f0967a936bc26bec152b13473f08750bc2cf9c4b58507283f70d14e82c7
+2026-02-04 05:11:03,514 - INFO - Intermediate patch for axios__axios-4731 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-4731/patch.diff, now applying to container...
+2026-02-04 05:11:08,262 - INFO - >>>>> Applied Patch:
+Checking patch lib/adapters/http.js...
+Applied patch lib/adapters/http.js cleanly.
+
+2026-02-04 05:11:08,388 - INFO - Git diff before:
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index b75f6e6..f73ae6c 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -274,13 +274,10 @@ module.exports = function httpAdapter(config) {
+       if (config.beforeRedirect) {
+         options.beforeRedirects.config = config.beforeRedirect;
+       }
++      options.maxBodyLength = config.maxBodyLength > -1 ? config.maxBodyLength : Infinity;
+       transport = isHttpsRequest ? httpsFollow : httpFollow;
+     }
+ 
+-    if (config.maxBodyLength > -1) {
+-      options.maxBodyLength = config.maxBodyLength;
+-    }
+-
+     if (config.insecureHTTPParser) {
+       options.insecureHTTPParser = config.insecureHTTPParser;
+     }
+2026-02-04 05:11:08,388 - INFO - Eval script for axios__axios-4731 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-4731/eval.sh; copying to container...
+2026-02-04 05:11:13,771 - INFO - Test runtime: 5.34 seconds
+2026-02-04 05:11:13,772 - INFO - Test output for axios__axios-4731 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/axios__axios-4731/test_output.txt
+2026-02-04 05:11:13,830 - INFO - Git diff after:
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index b75f6e6..f73ae6c 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -274,13 +274,10 @@ module.exports = function httpAdapter(config) {
+       if (config.beforeRedirect) {
+         options.beforeRedirects.config = config.beforeRedirect;
+       }
++      options.maxBodyLength = config.maxBodyLength > -1 ? config.maxBodyLength : Infinity;
+       transport = isHttpsRequest ? httpsFollow : httpFollow;
+     }
+ 
+-    if (config.maxBodyLength > -1) {
+-      options.maxBodyLength = config.maxBodyLength;
+-    }
+-
+     if (config.insecureHTTPParser) {
+       options.insecureHTTPParser = config.insecureHTTPParser;
+     }
+2026-02-04 05:11:13,831 - INFO - Grading answer for axios__axios-4731...
+2026-02-04 05:11:13,832 - INFO - report: {'axios__axios-4731': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['supports http with nodejs should properly support default max body length (follow-redirects as well)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['supports http with nodejs should support max body length'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for axios__axios-4731: resolved: True
+2026-02-04 05:11:13,833 - INFO - Attempting to stop container sweb.eval.axios__axios-4731.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:11:42,316 - INFO - Attempting to remove container sweb.eval.axios__axios-4731.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:11:42,886 - INFO - Container sweb.eval.axios__axios-4731.mini-v2-final-claude-4-5-opus removed.

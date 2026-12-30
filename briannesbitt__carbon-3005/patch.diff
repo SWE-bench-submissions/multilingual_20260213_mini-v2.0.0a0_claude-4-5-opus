@@ -1,0 +1,66 @@
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index d6373e24..83702a37 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -3034,6 +3034,61 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         return $this->round($precision, 'ceil');
+     }
+ 
++
++    /**
++     * Handles serialization of the CarbonInterval.
++     *
++     * Properties that cannot be serialized (like Closures in $step or $localTranslator)
++     * are handled specially to avoid serialization errors.
++     */
++    public function __serialize(): array
++    {
++        // Get parent DateInterval properties via get_object_vars to avoid __get magic
++        $vars = get_object_vars($this);
++
++        return [
++            'years' => $vars['y'],
++            'months' => $vars['m'],
++            'days' => $vars['d'],
++            'hours' => $vars['h'],
++            'minutes' => $vars['i'],
++            'seconds' => $vars['s'],
++            'microseconds' => $vars['f'],
++            'invert' => $vars['invert'],
++            // Store the locale rather than the translator (which may contain closures)
++            'dumpLocale' => ($this->localTranslator ?? null)?->getLocale(),
++        ];
++    }
++
++    /**
++     * Handles unserialization of the CarbonInterval.
++     *
++     * Reconstructs the interval from the serialized data and restores the locale.
++     */
++    public function __unserialize(array $data): void
++    {
++        // Handle backward compatibility with different serialization formats
++        $years = $data['years'] ?? $data['y'] ?? 0;
++        $months = $data['months'] ?? $data['m'] ?? 0;
++        $days = $data['days'] ?? $data['d'] ?? 0;
++        $hours = $data['hours'] ?? $data['h'] ?? 0;
++        $minutes = $data['minutes'] ?? $data['i'] ?? 0;
++        $seconds = $data['seconds'] ?? $data['s'] ?? 0;
++        $microseconds = $data['microseconds'] ?? $data['f'] ?? 0.0;
++
++        // Reconstruct the interval by calling the parent constructor
++        $this->__construct($years, $months, 0, $days, $hours, $minutes, $seconds);
++        $this->f = $microseconds;
++
++        if (isset($data['invert']) && $data['invert']) {
++            $this->invert();
++        }
++
++        // Restore the locale if it was saved
++        if (isset($data['dumpLocale'])) {
++            $this->locale($data['dumpLocale']);
++        }
++    }
+     /**
+      * @template T
+      *

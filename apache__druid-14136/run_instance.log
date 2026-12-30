@@ -1,0 +1,73 @@
+2026-02-04 05:03:30,995 - INFO - Creating container for apache__druid-14136...
+2026-02-04 05:03:33,637 - INFO - Container for apache__druid-14136 created: c98913cefeff99ba2591d126c821ed04bea5efb2abbbdabbb4f3432fabf690d1
+2026-02-04 05:03:34,595 - INFO - Container for apache__druid-14136 started: c98913cefeff99ba2591d126c821ed04bea5efb2abbbdabbb4f3432fabf690d1
+2026-02-04 05:03:34,595 - INFO - Intermediate patch for apache__druid-14136 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__druid-14136/patch.diff, now applying to container...
+2026-02-04 05:03:35,333 - INFO - >>>>> Applied Patch:
+Checking patch processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java...
+Applied patch processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java cleanly.
+
+2026-02-04 05:03:36,775 - INFO - Git diff before:
+diff --git a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+index dc7c2520c3..c61d0e1eff 100644
+--- a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
++++ b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+@@ -25,6 +25,7 @@ import com.google.common.collect.FluentIterable;
+ import com.google.common.collect.Iterators;
+ import com.google.errorprone.annotations.concurrent.GuardedBy;
+ import org.apache.druid.java.util.common.DateTimes;
++import org.apache.druid.java.util.common.Intervals;
+ import org.apache.druid.java.util.common.UOE;
+ import org.apache.druid.java.util.common.guava.Comparators;
+ import org.apache.druid.timeline.partition.PartitionChunk;
+@@ -723,6 +724,14 @@ public class VersionedIntervalTimeline<VersionType, ObjectType extends Overshado
+   private List<TimelineObjectHolder<VersionType, ObjectType>> lookup(Interval interval, Partitions completeness)
+   {
+     List<TimelineObjectHolder<VersionType, ObjectType>> retVal = new ArrayList<>();
++    // A zero-length interval should match nothing, since it contains no time and cannot overlap
++    // with any timeline interval. Return early to avoid issues with Joda-Time's overlaps() method
++    // which does not consider a zero-length interval to be overlapping even when it has the same
++    // start instant as another interval.
++    if (Intervals.isEmpty(interval)) {
++      return retVal;
++    }
++
+     NavigableMap<Interval, TimelineEntry> timeline;
+     if (completeness == Partitions.INCOMPLETE_OK) {
+       timeline = incompletePartitionsTimeline;
+2026-02-04 05:03:36,775 - INFO - Eval script for apache__druid-14136 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__druid-14136/eval.sh; copying to container...
+2026-02-04 05:08:30,281 - INFO - Test runtime: 293.47 seconds
+2026-02-04 05:08:30,282 - INFO - Test output for apache__druid-14136 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/apache__druid-14136/test_output.txt
+2026-02-04 05:08:30,343 - INFO - Git diff after:
+diff --git a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+index dc7c2520c3..c61d0e1eff 100644
+--- a/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
++++ b/processing/src/main/java/org/apache/druid/timeline/VersionedIntervalTimeline.java
+@@ -25,6 +25,7 @@ import com.google.common.collect.FluentIterable;
+ import com.google.common.collect.Iterators;
+ import com.google.errorprone.annotations.concurrent.GuardedBy;
+ import org.apache.druid.java.util.common.DateTimes;
++import org.apache.druid.java.util.common.Intervals;
+ import org.apache.druid.java.util.common.UOE;
+ import org.apache.druid.java.util.common.guava.Comparators;
+ import org.apache.druid.timeline.partition.PartitionChunk;
+@@ -723,6 +724,14 @@ public class VersionedIntervalTimeline<VersionType, ObjectType extends Overshado
+   private List<TimelineObjectHolder<VersionType, ObjectType>> lookup(Interval interval, Partitions completeness)
+   {
+     List<TimelineObjectHolder<VersionType, ObjectType>> retVal = new ArrayList<>();
++    // A zero-length interval should match nothing, since it contains no time and cannot overlap
++    // with any timeline interval. Return early to avoid issues with Joda-Time's overlaps() method
++    // which does not consider a zero-length interval to be overlapping even when it has the same
++    // start instant as another interval.
++    if (Intervals.isEmpty(interval)) {
++      return retVal;
++    }
++
+     NavigableMap<Interval, TimelineEntry> timeline;
+     if (completeness == Partitions.INCOMPLETE_OK) {
+       timeline = incompletePartitionsTimeline;
+2026-02-04 05:08:30,344 - INFO - Grading answer for apache__druid-14136...
+2026-02-04 05:08:30,345 - INFO - report: {'apache__druid-14136': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['org.apache.druid.timeline.VersionedIntervalTimelineTest#testOverlapSecondContainsFirstZeroLengthInterval', 'org.apache.druid.timeline.VersionedIntervalTimelineTest#testOverlapSecondContainsFirstZeroLengthInterval2', 'org.apache.druid.timeline.VersionedIntervalTimelineTest#testOverlapSecondContainsFirstZeroLengthInterval3'], 'failure': []}, 'PASS_TO_PASS': {'success': ['org.apache.druid.timeline.VersionedIntervalTimelineTest#testOverlapFirstContainsSecond', 'org.apache.druid.timeline.VersionedIntervalTimelineTest#testOverlapSecondContainsFirst'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for apache__druid-14136: resolved: True
+2026-02-04 05:08:30,345 - INFO - Attempting to stop container sweb.eval.apache__druid-14136.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:09:00,777 - INFO - Attempting to remove container sweb.eval.apache__druid-14136.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:09:05,104 - INFO - Container sweb.eval.apache__druid-14136.mini-v2-final-claude-4-5-opus removed.

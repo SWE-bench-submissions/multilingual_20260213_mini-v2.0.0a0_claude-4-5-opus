@@ -1,0 +1,109 @@
+2026-02-04 05:45:53,962 - INFO - Creating container for tokio-rs__tokio-6724...
+2026-02-04 05:46:05,136 - INFO - Container for tokio-rs__tokio-6724 created: 70000c7f70d67c6776d6f44ab6d8c79c58189affd8887c62f6211b4640f37a4a
+2026-02-04 05:46:08,320 - INFO - Container for tokio-rs__tokio-6724 started: 70000c7f70d67c6776d6f44ab6d8c79c58189affd8887c62f6211b4640f37a4a
+2026-02-04 05:46:08,320 - INFO - Intermediate patch for tokio-rs__tokio-6724 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6724/patch.diff, now applying to container...
+2026-02-04 05:46:08,873 - INFO - >>>>> Applied Patch:
+Checking patch tokio/src/io/util/write_all_buf.rs...
+Applied patch tokio/src/io/util/write_all_buf.rs cleanly.
+
+2026-02-04 05:46:09,004 - INFO - Git diff before:
+diff --git a/tokio/src/io/util/write_all_buf.rs b/tokio/src/io/util/write_all_buf.rs
+index 05af7fe9..bc350369 100644
+--- a/tokio/src/io/util/write_all_buf.rs
++++ b/tokio/src/io/util/write_all_buf.rs
+@@ -3,7 +3,7 @@ use crate::io::AsyncWrite;
+ use bytes::Buf;
+ use pin_project_lite::pin_project;
+ use std::future::Future;
+-use std::io;
++use std::io::{self, IoSlice};
+ use std::marker::PhantomPinned;
+ use std::pin::Pin;
+ use std::task::{Context, Poll};
+@@ -42,12 +42,27 @@ where
+     type Output = io::Result<()>;
+ 
+     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        const MAX_BUFS: usize = 64;
++
+         let me = self.project();
+-        while me.buf.has_remaining() {
+-            let n = ready!(Pin::new(&mut *me.writer).poll_write(cx, me.buf.chunk())?);
+-            me.buf.advance(n);
+-            if n == 0 {
+-                return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++
++        if me.writer.is_write_vectored() {
++            while me.buf.has_remaining() {
++                let mut slices = [IoSlice::new(&[]); MAX_BUFS];
++                let cnt = me.buf.chunks_vectored(&mut slices);
++                let n = ready!(Pin::new(&mut *me.writer).poll_write_vectored(cx, &slices[..cnt])?);
++                me.buf.advance(n);
++                if n == 0 {
++                    return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++                }
++            }
++        } else {
++            while me.buf.has_remaining() {
++                let n = ready!(Pin::new(&mut *me.writer).poll_write(cx, me.buf.chunk())?);
++                me.buf.advance(n);
++                if n == 0 {
++                    return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++                }
+             }
+         }
+2026-02-04 05:46:09,004 - INFO - Eval script for tokio-rs__tokio-6724 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6724/eval.sh; copying to container...
+2026-02-04 05:47:19,664 - INFO - Test runtime: 70.61 seconds
+2026-02-04 05:47:19,664 - INFO - Test output for tokio-rs__tokio-6724 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/tokio-rs__tokio-6724/test_output.txt
+2026-02-04 05:47:19,712 - INFO - Git diff after:
+diff --git a/tokio/src/io/util/write_all_buf.rs b/tokio/src/io/util/write_all_buf.rs
+index 05af7fe9..bc350369 100644
+--- a/tokio/src/io/util/write_all_buf.rs
++++ b/tokio/src/io/util/write_all_buf.rs
+@@ -3,7 +3,7 @@ use crate::io::AsyncWrite;
+ use bytes::Buf;
+ use pin_project_lite::pin_project;
+ use std::future::Future;
+-use std::io;
++use std::io::{self, IoSlice};
+ use std::marker::PhantomPinned;
+ use std::pin::Pin;
+ use std::task::{Context, Poll};
+@@ -42,12 +42,27 @@ where
+     type Output = io::Result<()>;
+ 
+     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        const MAX_BUFS: usize = 64;
++
+         let me = self.project();
+-        while me.buf.has_remaining() {
+-            let n = ready!(Pin::new(&mut *me.writer).poll_write(cx, me.buf.chunk())?);
+-            me.buf.advance(n);
+-            if n == 0 {
+-                return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++
++        if me.writer.is_write_vectored() {
++            while me.buf.has_remaining() {
++                let mut slices = [IoSlice::new(&[]); MAX_BUFS];
++                let cnt = me.buf.chunks_vectored(&mut slices);
++                let n = ready!(Pin::new(&mut *me.writer).poll_write_vectored(cx, &slices[..cnt])?);
++                me.buf.advance(n);
++                if n == 0 {
++                    return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++                }
++            }
++        } else {
++            while me.buf.has_remaining() {
++                let n = ready!(Pin::new(&mut *me.writer).poll_write(cx, me.buf.chunk())?);
++                me.buf.advance(n);
++                if n == 0 {
++                    return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
++                }
+             }
+         }
+2026-02-04 05:47:19,712 - INFO - Grading answer for tokio-rs__tokio-6724...
+2026-02-04 05:47:19,712 - INFO - report: {'tokio-rs__tokio-6724': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['write_all_buf_vectored'], 'failure': []}, 'PASS_TO_PASS': {'success': ['write_all_buf', 'write_buf_err'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for tokio-rs__tokio-6724: resolved: True
+2026-02-04 05:47:19,712 - INFO - Attempting to stop container sweb.eval.tokio-rs__tokio-6724.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:47:38,662 - INFO - Attempting to remove container sweb.eval.tokio-rs__tokio-6724.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:47:40,699 - INFO - Container sweb.eval.tokio-rs__tokio-6724.mini-v2-final-claude-4-5-opus removed.

@@ -1,0 +1,55 @@
+2026-02-04 05:38:03,531 - INFO - Creating container for preactjs__preact-4316...
+2026-02-04 05:38:07,741 - INFO - Container for preactjs__preact-4316 created: 08dc6e4c123593778d455fa776c286713026b377076749b8bb33115eade51464
+2026-02-04 05:38:11,093 - INFO - Container for preactjs__preact-4316 started: 08dc6e4c123593778d455fa776c286713026b377076749b8bb33115eade51464
+2026-02-04 05:38:11,093 - INFO - Intermediate patch for preactjs__preact-4316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4316/patch.diff, now applying to container...
+2026-02-04 05:38:11,301 - INFO - >>>>> Applied Patch:
+Checking patch src/diff/props.js...
+Applied patch src/diff/props.js cleanly.
+
+2026-02-04 05:38:11,563 - INFO - Git diff before:
+diff --git a/src/diff/props.js b/src/diff/props.js
+index 75016c40..0c380c03 100644
+--- a/src/diff/props.js
++++ b/src/diff/props.js
+@@ -55,7 +55,12 @@ export function setProperty(dom, name, value, oldValue, isSvg) {
+ 			name !== (name = name.replace(/(PointerCapture)$|Capture$/i, '$1'));
+ 
+ 		// Infer correct casing for DOM built-in events:
+-		if (name.toLowerCase() in dom) name = name.toLowerCase().slice(2);
++		if (
++			name.toLowerCase() in dom ||
++			name === 'onFocusIn' ||
++			name === 'onFocusOut'
++		)
++			name = name.toLowerCase().slice(2);
+ 		else name = name.slice(2);
+ 
+ 		if (!dom._listeners) dom._listeners = {};
+2026-02-04 05:38:11,593 - INFO - Eval script for preactjs__preact-4316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4316/eval.sh; copying to container...
+2026-02-04 05:38:25,618 - INFO - Test runtime: 13.97 seconds
+2026-02-04 05:38:25,619 - INFO - Test output for preactjs__preact-4316 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/preactjs__preact-4316/test_output.txt
+2026-02-04 05:38:25,660 - INFO - Git diff after:
+diff --git a/src/diff/props.js b/src/diff/props.js
+index 75016c40..0c380c03 100644
+--- a/src/diff/props.js
++++ b/src/diff/props.js
+@@ -55,7 +55,12 @@ export function setProperty(dom, name, value, oldValue, isSvg) {
+ 			name !== (name = name.replace(/(PointerCapture)$|Capture$/i, '$1'));
+ 
+ 		// Infer correct casing for DOM built-in events:
+-		if (name.toLowerCase() in dom) name = name.toLowerCase().slice(2);
++		if (
++			name.toLowerCase() in dom ||
++			name === 'onFocusIn' ||
++			name === 'onFocusOut'
++		)
++			name = name.toLowerCase().slice(2);
+ 		else name = name.slice(2);
+ 
+ 		if (!dom._listeners) dom._listeners = {};
+2026-02-04 05:38:25,660 - INFO - Grading answer for preactjs__preact-4316...
+2026-02-04 05:38:25,661 - INFO - report: {'preactjs__preact-4316': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['event handling > should support camel-case focus event names'], 'failure': []}, 'PASS_TO_PASS': {'success': ['event handling > should only register on* functions as handlers', 'event handling > should only register truthy values as handlers', 'event handling > should support native event names', 'event handling > should support camel-case event names', 'event handling > should update event handlers', 'event handling > should remove event handlers', 'event handling > should register events not appearing on dom nodes', 'event handling > should use capturing for event props ending with *Capture', 'event handling > should support both capturing and non-capturing events on the same element', 'event handling > should support (got|lost)PointerCapture events'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for preactjs__preact-4316: resolved: True
+2026-02-04 05:38:25,662 - INFO - Attempting to stop container sweb.eval.preactjs__preact-4316.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:43,208 - INFO - Attempting to remove container sweb.eval.preactjs__preact-4316.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:38:43,644 - INFO - Container sweb.eval.preactjs__preact-4316.mini-v2-final-claude-4-5-opus removed.

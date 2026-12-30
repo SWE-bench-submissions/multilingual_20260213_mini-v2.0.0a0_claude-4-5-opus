@@ -1,0 +1,39 @@
+diff --git a/frameit/lib/frameit/device.rb b/frameit/lib/frameit/device.rb
+index 4005050bf..c1277f9fe 100644
+--- a/frameit/lib/frameit/device.rb
++++ b/frameit/lib/frameit/device.rb
+@@ -43,6 +43,14 @@ module Frameit
+       formatted_name.gsub("Apple", "").strip.to_s
+     end
+ 
++    # Helper method to determine the length of the match for a device against a filename
++    def self.filename_match_length(filename, device)
++      matches = []
++      matches << device.formatted_name_without_apple.length if filename.include?(device.formatted_name_without_apple)
++      matches << device.id.length if filename.include?(device.id)
++      matches.max || 0
++    end
++
+     def self.detect_device(path, platform)
+       size = FastImage.size(path)
+ 
+@@ -50,12 +58,18 @@ module Frameit
+ 
+       found_device = nil
+       filename_device = nil
++      filename_device_match_length = 0
+       filename = Pathname.new(path).basename.to_s
+       Devices.constants.each do |c|
+         device = Devices.const_get(c)
+         next unless device.resolutions.include?(size)
+         # assign to filename_device if the filename contains the formatted name / id and its priority is higher than the current filename_device
+-        filename_device = device if (filename.include?(device.formatted_name_without_apple) || filename.include?(device.id)) && (filename_device.nil? || filename_device.priority < device.priority)
++        # or if priorities are equal, prefer the device with a longer (more specific) match
++        device_match_length = filename_match_length(filename, device)
++        if device_match_length > 0 && (filename_device.nil? || filename_device.priority < device.priority || (filename_device.priority == device.priority && device_match_length > filename_device_match_length))
++          filename_device = device
++          filename_device_match_length = device_match_length
++        end
+         next unless device.is_chosen_platform?(platform) && (found_device.nil? || device.priority > found_device.priority)
+         found_device = device
+       end

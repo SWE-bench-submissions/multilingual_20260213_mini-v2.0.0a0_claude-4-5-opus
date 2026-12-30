@@ -1,0 +1,88 @@
+2026-02-04 05:29:59,476 - INFO - Creating container for hashicorp__terraform-34580...
+2026-02-04 05:30:23,063 - INFO - Container for hashicorp__terraform-34580 created: 188a489f673e3ff5245f82789a34b80e08cf3f95e2a50cc9fae8aaf7659d6643
+2026-02-04 05:30:27,656 - INFO - Container for hashicorp__terraform-34580 started: 188a489f673e3ff5245f82789a34b80e08cf3f95e2a50cc9fae8aaf7659d6643
+2026-02-04 05:30:27,657 - INFO - Intermediate patch for hashicorp__terraform-34580 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/hashicorp__terraform-34580/patch.diff, now applying to container...
+2026-02-04 05:30:28,007 - INFO - >>>>> Applied Patch:
+/tmp/patch.diff:28: trailing whitespace.
+  configuration files (.tf), variables files (.tfvars), testing files 
+/tmp/patch.diff:29: trailing whitespace.
+  (.tftest.hcl), and mock files (.tfmock.hcl) are updated. JSON files (.tf.json, .tfvars.json, or 
+Checking patch internal/command/fmt.go...
+Applied patch internal/command/fmt.go cleanly.
+warning: 2 lines add whitespace errors.
+
+2026-02-04 05:30:28,616 - INFO - Git diff before:
+diff --git a/internal/command/fmt.go b/internal/command/fmt.go
+index 4628337e4c..49db459d19 100644
+--- a/internal/command/fmt.go
++++ b/internal/command/fmt.go
+@@ -32,6 +32,7 @@ var (
+ 		".tf",
+ 		".tfvars",
+ 		".tftest.hcl",
++		".tfmock.hcl",
+ 	}
+ )
+ 
+@@ -159,7 +160,7 @@ func (c *FmtCommand) fmt(paths []string, stdin io.Reader, stdout io.Writer) tfdi
+ 			}
+ 
+ 			if !fmtd {
+-				diags = diags.Append(fmt.Errorf("Only .tf, .tfvars, and .tftest.hcl files can be processed with terraform fmt"))
++				diags = diags.Append(fmt.Errorf("Only .tf, .tfvars, .tftest.hcl, and .tfmock.hcl files can be processed with terraform fmt"))
+ 				continue
+ 			}
+ 		}
+@@ -550,8 +551,8 @@ func (c *FmtCommand) Help() string {
+ Usage: terraform [global options] fmt [options] [target...]
+ 
+   Rewrites all Terraform configuration files to a canonical format. All
+-  configuration files (.tf), variables files (.tfvars), and testing files 
+-  (.tftest.hcl) are updated. JSON files (.tf.json, .tfvars.json, or 
++  configuration files (.tf), variables files (.tfvars), testing files 
++  (.tftest.hcl), and mock files (.tfmock.hcl) are updated. JSON files (.tf.json, .tfvars.json, or 
+   .tftest.json) are not modified.
+ 
+   By default, fmt scans the current directory for configuration files. If you
+2026-02-04 05:30:28,760 - INFO - Eval script for hashicorp__terraform-34580 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/hashicorp__terraform-34580/eval.sh; copying to container...
+2026-02-04 05:32:30,374 - INFO - Test runtime: 121.51 seconds
+2026-02-04 05:32:30,374 - INFO - Test output for hashicorp__terraform-34580 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/hashicorp__terraform-34580/test_output.txt
+2026-02-04 05:32:30,436 - INFO - Git diff after:
+diff --git a/internal/command/fmt.go b/internal/command/fmt.go
+index 4628337e4c..49db459d19 100644
+--- a/internal/command/fmt.go
++++ b/internal/command/fmt.go
+@@ -32,6 +32,7 @@ var (
+ 		".tf",
+ 		".tfvars",
+ 		".tftest.hcl",
++		".tfmock.hcl",
+ 	}
+ )
+ 
+@@ -159,7 +160,7 @@ func (c *FmtCommand) fmt(paths []string, stdin io.Reader, stdout io.Writer) tfdi
+ 			}
+ 
+ 			if !fmtd {
+-				diags = diags.Append(fmt.Errorf("Only .tf, .tfvars, and .tftest.hcl files can be processed with terraform fmt"))
++				diags = diags.Append(fmt.Errorf("Only .tf, .tfvars, .tftest.hcl, and .tfmock.hcl files can be processed with terraform fmt"))
+ 				continue
+ 			}
+ 		}
+@@ -550,8 +551,8 @@ func (c *FmtCommand) Help() string {
+ Usage: terraform [global options] fmt [options] [target...]
+ 
+   Rewrites all Terraform configuration files to a canonical format. All
+-  configuration files (.tf), variables files (.tfvars), and testing files 
+-  (.tftest.hcl) are updated. JSON files (.tf.json, .tfvars.json, or 
++  configuration files (.tf), variables files (.tfvars), testing files 
++  (.tftest.hcl), and mock files (.tfmock.hcl) are updated. JSON files (.tf.json, .tfvars.json, or 
+   .tftest.json) are not modified.
+ 
+   By default, fmt scans the current directory for configuration files. If you
+2026-02-04 05:32:30,436 - INFO - Grading answer for hashicorp__terraform-34580...
+2026-02-04 05:32:30,436 - INFO - report: {'hashicorp__terraform-34580': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['TestFmt_MockDataFiles', 'TestFmt_MockDataFiles/data', 'TestFmt_MockDataFiles/resource'], 'failure': []}, 'PASS_TO_PASS': {'success': ['TestFmt_TestFiles', 'TestFmt_TestFiles/main', 'TestFmt', 'TestFmt/general', 'TestFmt/variable_type', 'TestFmt_nonexist', 'TestFmt_syntaxError', 'TestFmt_snippetInError', 'TestFmt_manyArgs', 'TestFmt_workingDirectory', 'TestFmt_directoryArg', 'TestFmt_fileArg', 'TestFmt_stdinArg', 'TestFmt_nonDefaultOptions', 'TestFmt_check', 'TestFmt_checkStdin'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for hashicorp__terraform-34580: resolved: True
+2026-02-04 05:32:30,436 - INFO - Attempting to stop container sweb.eval.hashicorp__terraform-34580.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:48,021 - INFO - Attempting to remove container sweb.eval.hashicorp__terraform-34580.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:32:48,742 - INFO - Container sweb.eval.hashicorp__terraform-34580.mini-v2-final-claude-4-5-opus removed.

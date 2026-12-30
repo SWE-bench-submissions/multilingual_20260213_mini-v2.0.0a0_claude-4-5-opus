@@ -1,0 +1,19 @@
+diff --git a/lib/adapters/http.js b/lib/adapters/http.js
+index b75f6e6..f73ae6c 100755
+--- a/lib/adapters/http.js
++++ b/lib/adapters/http.js
+@@ -274,13 +274,10 @@ module.exports = function httpAdapter(config) {
+       if (config.beforeRedirect) {
+         options.beforeRedirects.config = config.beforeRedirect;
+       }
++      options.maxBodyLength = config.maxBodyLength > -1 ? config.maxBodyLength : Infinity;
+       transport = isHttpsRequest ? httpsFollow : httpFollow;
+     }
+ 
+-    if (config.maxBodyLength > -1) {
+-      options.maxBodyLength = config.maxBodyLength;
+-    }
+-
+     if (config.insecureHTTPParser) {
+       options.insecureHTTPParser = config.insecureHTTPParser;
+     }

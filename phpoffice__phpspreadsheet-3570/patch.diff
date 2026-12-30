@@ -1,0 +1,29 @@
+diff --git a/src/PhpSpreadsheet/Calculation/LookupRef/LookupBase.php b/src/PhpSpreadsheet/Calculation/LookupRef/LookupBase.php
+index be5d81cb1..c23043d1c 100644
+--- a/src/PhpSpreadsheet/Calculation/LookupRef/LookupBase.php
++++ b/src/PhpSpreadsheet/Calculation/LookupRef/LookupBase.php
+@@ -3,6 +3,7 @@
+ namespace PhpOffice\PhpSpreadsheet\Calculation\LookupRef;
+ 
+ use PhpOffice\PhpSpreadsheet\Calculation\Exception;
++use PhpOffice\PhpSpreadsheet\Calculation\Functions;
+ use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
+ 
+ abstract class LookupBase
+@@ -17,7 +18,7 @@ abstract class LookupBase
+         }
+     }
+ 
+-    /** @param float|int|string $index_number */
++    /** @param array|float|int|string $index_number */
+     protected static function validateIndexLookup(array $lookup_array, $index_number): int
+     {
+         // index_number must be a number greater than or equal to 1.
+@@ -26,6 +27,7 @@ abstract class LookupBase
+         // VLOOKUP(whatever, whatever, cellref) yields REF error
+         //   when cellref is '=SQRT(-1)'. So just try our best here.
+         // Similar results if string (literal yields VALUE, cellRef REF).
++        $index_number = Functions::flattenSingleValue($index_number);
+         if (!is_numeric($index_number)) {
+             throw new Exception(ExcelError::throwError($index_number));
+         }

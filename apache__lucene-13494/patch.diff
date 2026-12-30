@@ -1,0 +1,43 @@
+diff --git a/lucene/facet/src/java/org/apache/lucene/facet/StringValueFacetCounts.java b/lucene/facet/src/java/org/apache/lucene/facet/StringValueFacetCounts.java
+index 67ce953067f..9e32c8e641b 100644
+--- a/lucene/facet/src/java/org/apache/lucene/facet/StringValueFacetCounts.java
++++ b/lucene/facet/src/java/org/apache/lucene/facet/StringValueFacetCounts.java
+@@ -299,6 +299,7 @@ public class StringValueFacetCounts extends Facets {
+     List<FacetsCollector.MatchingDocs> matchingDocs = facetsCollector.getMatchingDocs();
+ 
+     if (matchingDocs.isEmpty()) {
++      maybeInitDenseCounts();
+       return;
+     }
+ 
+@@ -306,6 +307,7 @@ public class StringValueFacetCounts extends Facets {
+ 
+       FacetsCollector.MatchingDocs hits = matchingDocs.get(0);
+       if (hits.totalHits == 0) {
++        maybeInitDenseCounts();
+         return;
+       }
+ 
+@@ -338,6 +340,7 @@ public class StringValueFacetCounts extends Facets {
+         countOneSegment(multiValues.values[hits.context.ord], hits.context.ord, hits, null);
+       }
+     }
++    maybeInitDenseCounts();
+   }
+ 
+   private void countAll() throws IOException {
+@@ -580,6 +583,14 @@ public class StringValueFacetCounts extends Facets {
+     }
+   }
+ 
++  private void maybeInitDenseCounts() {
++    if (initialized == false) {
++      assert denseCounts == null && sparseCounts == null;
++      denseCounts = new int[cardinality];
++      initialized = true;
++    }
++  }
++
+   private void increment(int ordinal) {
+     increment(ordinal, 1);
+   }

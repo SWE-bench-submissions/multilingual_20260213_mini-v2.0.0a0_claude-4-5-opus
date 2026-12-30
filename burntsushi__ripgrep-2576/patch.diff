@@ -1,0 +1,26 @@
+diff --git a/crates/regex/src/word.rs b/crates/regex/src/word.rs
+index af4480a..5c492a8 100644
+--- a/crates/regex/src/word.rs
++++ b/crates/regex/src/word.rs
+@@ -121,9 +121,9 @@ impl WordMatcher {
+         //
+         // This only works though if we know that the match is sandwiched
+         // between two \W codepoints. This only occurs when neither ^ nor $
+-        // match. This in turn only occurs when the match is at either the
+-        // beginning or end of the haystack. In either of those cases, we
+-        // declare defeat and defer to the slower implementation.
++        // match. This in turn only occurs when the match starts at the search start
++        // position (the value of `at`) or ends at the end of the haystack.
++        // In either of those cases, we defer to the slower implementation.
+         //
+         // The reason why we cannot handle the ^/$ cases here is because we
+         // can't assume anything about the original pattern. (Try commenting
+@@ -133,7 +133,7 @@ impl WordMatcher {
+             None => return Ok(None),
+             Some(m) => Match::new(m.start(), m.end()),
+         };
+-        if cand.start() == 0 || cand.end() == haystack.len() {
++        if cand.start() == at || cand.end() == haystack.len() {
+             return Err(());
+         }
+         let (_, slen) = bstr::decode_utf8(&haystack[cand]);

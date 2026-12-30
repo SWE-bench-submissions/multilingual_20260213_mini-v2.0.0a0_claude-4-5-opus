@@ -1,0 +1,48 @@
+diff --git a/lib/fluent/event_router.rb b/lib/fluent/event_router.rb
+index 166b4b4f..b2e7c138 100644
+--- a/lib/fluent/event_router.rb
++++ b/lib/fluent/event_router.rb
+@@ -42,6 +42,18 @@ module Fluent
+   # Collector is either of Output, Filter or other EventRouter.
+   #
+   class EventRouter
++    # Wrapper class for an error which has the processed event stream
++    class PipelineEmitError < StandardError
++      attr_reader :error, :event_stream
++
++      def initialize(error, event_stream)
++        @error = error
++        @event_stream = event_stream
++        super(error.message)
++        set_backtrace(error.backtrace)
++      end
++    end
++
+     def initialize(default_collector, emit_error_handler)
+       @match_rules = []
+       @match_cache = MatchCache.new
+@@ -116,6 +128,9 @@ module Fluent
+       if callback = find_callback
+         callback.call(es)
+       end
++    rescue PipelineEmitError => e
++      # Use the processed event stream from the pipeline
++      @emit_error_handler.handle_emits_error(tag, e.event_stream, e.error)
+     rescue => e
+       @emit_error_handler.handle_emits_error(tag, es, e)
+     end
+@@ -178,7 +193,13 @@ module Fluent
+ 
+       def emit_events(tag, es)
+         processed = @optimizer.filter_stream(tag, es)
+-        @output.emit_events(tag, processed)
++        begin
++          @output.emit_events(tag, processed)
++        rescue => e
++          # Wrap the error with the processed event stream so that
++          # the error handler can use the modified records
++          raise PipelineEmitError.new(e, processed)
++        end
+       end
+ 
+       class FilterOptimizer

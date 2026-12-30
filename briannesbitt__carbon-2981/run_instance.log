@@ -1,0 +1,119 @@
+2026-02-04 05:19:51,793 - INFO - Creating container for briannesbitt__carbon-2981...
+2026-02-04 05:20:01,338 - INFO - Container for briannesbitt__carbon-2981 created: a8b38a4498134c1aea3526b004ebb79c45a177dcd19edfd6d02609d9e89d963f
+2026-02-04 05:20:02,760 - INFO - Container for briannesbitt__carbon-2981 started: a8b38a4498134c1aea3526b004ebb79c45a177dcd19edfd6d02609d9e89d963f
+2026-02-04 05:20:02,760 - INFO - Intermediate patch for briannesbitt__carbon-2981 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2981/patch.diff, now applying to container...
+2026-02-04 05:20:04,440 - INFO - >>>>> Applied Patch:
+Checking patch src/Carbon/CarbonInterval.php...
+Applied patch src/Carbon/CarbonInterval.php cleanly.
+
+2026-02-04 05:20:04,968 - INFO - Git diff before:
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index bbff99fc..1288b028 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -1408,6 +1408,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             }
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+ 
+@@ -1435,6 +1438,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+     public function weeksAndDays(int $weeks, int $days): static
+     {
+         $this->dayz = ($weeks * static::getDaysPerWeek()) + $days;
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2188,6 +2193,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->seconds += $interval->s * $sign;
+         $this->microseconds += $interval->microseconds * $sign;
+ 
++        $this->startDate = null;
++        $this->endDate = null;
+         $this->solveNegativeInterval();
+ 
+         return $this;
+@@ -2312,6 +2319,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->minutes = (int) round($this->minutes * $factor);
+         $this->seconds = (int) round($this->seconds * $factor);
+         $this->microseconds = (int) round($this->microseconds * $factor);
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2350,6 +2359,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             $this->invert = $interval->invert;
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+2026-02-04 05:20:04,968 - INFO - Eval script for briannesbitt__carbon-2981 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2981/eval.sh; copying to container...
+2026-02-04 05:20:08,204 - INFO - Test runtime: 3.19 seconds
+2026-02-04 05:20:08,205 - INFO - Test output for briannesbitt__carbon-2981 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/briannesbitt__carbon-2981/test_output.txt
+2026-02-04 05:20:08,248 - INFO - Git diff after:
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index bbff99fc..1288b028 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -1408,6 +1408,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             }
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+ 
+@@ -1435,6 +1438,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+     public function weeksAndDays(int $weeks, int $days): static
+     {
+         $this->dayz = ($weeks * static::getDaysPerWeek()) + $days;
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2188,6 +2193,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->seconds += $interval->s * $sign;
+         $this->microseconds += $interval->microseconds * $sign;
+ 
++        $this->startDate = null;
++        $this->endDate = null;
+         $this->solveNegativeInterval();
+ 
+         return $this;
+@@ -2312,6 +2319,8 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->minutes = (int) round($this->minutes * $factor);
+         $this->seconds = (int) round($this->seconds * $factor);
+         $this->microseconds = (int) round($this->microseconds * $factor);
++        $this->startDate = null;
++        $this->endDate = null;
+ 
+         return $this;
+     }
+@@ -2350,6 +2359,9 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+             $this->invert = $interval->invert;
+         }
+ 
++        $this->startDate = null;
++        $this->endDate = null;
++
+         return $this;
+     }
+2026-02-04 05:20:08,248 - INFO - Grading answer for briannesbitt__carbon-2981...
+2026-02-04 05:20:08,248 - INFO - report: {'briannesbitt__carbon-2981': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['Total > Alteration after diff'], 'failure': []}, 'PASS_TO_PASS': {'success': ['Total > Returns total value with data set #0', 'Total > Returns total value with data set #1', 'Total > Returns total value with data set #2', 'Total > Returns total value with data set #3', 'Total > Returns total value with data set #4', 'Total > Returns total value with data set #5', 'Total > Returns total value with data set #6', 'Total > Returns total value with data set #7', 'Total > Returns total value with data set #8', 'Total > Returns total value with data set #9', 'Total > Returns total value with data set #10', 'Total > Returns total value with data set #11', 'Total > Returns total value with data set #12', 'Total > Returns total value with data set #13', 'Total > Returns total value with data set #14', 'Total > Returns total value with data set #15', 'Total > Throws exception for invalid units', 'Total > Get totals via getters', 'Total > Get negative totals via getters with data set #0', 'Total > Get negative totals via getters with data set #1', 'Total > Get negative totals via getters with data set #2', 'Total > Totals with custom factors', 'Total > Float hours factors', 'Total > Float days factors', 'Total > Float in multiple factors', 'Total > Get totals via getters with custom factors', 'Total > Get totals via getters with false factor', 'Total > Microseconds interval', 'Total > With diff interval'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for briannesbitt__carbon-2981: resolved: True
+2026-02-04 05:20:08,248 - INFO - Attempting to stop container sweb.eval.briannesbitt__carbon-2981.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:20:25,981 - INFO - Attempting to remove container sweb.eval.briannesbitt__carbon-2981.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:20:27,093 - INFO - Container sweb.eval.briannesbitt__carbon-2981.mini-v2-final-claude-4-5-opus removed.

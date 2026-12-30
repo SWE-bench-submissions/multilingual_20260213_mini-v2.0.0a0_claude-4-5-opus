@@ -1,0 +1,58 @@
+diff --git a/internal/configs/configschema/marks.go b/internal/configs/configschema/marks.go
+index 4a33fb1c3c..06de4fe032 100644
+--- a/internal/configs/configschema/marks.go
++++ b/internal/configs/configschema/marks.go
+@@ -74,7 +74,7 @@ func (b *Block) ValueMarks(val cty.Value, path cty.Path) []cty.PathValueMarks {
+ 		switch blockS.Nesting {
+ 		case NestingSingle, NestingGroup:
+ 			pvm = append(pvm, blockS.Block.ValueMarks(blockV, blockPath)...)
+-		case NestingList, NestingMap, NestingSet:
++		case NestingList, NestingMap:
+ 			for it := blockV.ElementIterator(); it.Next(); {
+ 				idx, blockEV := it.Element()
+ 				// Create a copy of the path, with this block instance's index
+@@ -83,6 +83,17 @@ func (b *Block) ValueMarks(val cty.Value, path cty.Path) []cty.PathValueMarks {
+ 				morePaths := blockS.Block.ValueMarks(blockEV, blockInstancePath)
+ 				pvm = append(pvm, morePaths...)
+ 			}
++		case NestingSet:
++			// For sets, any marks on values in nested elements will bubble up
++			// to mark the whole set anyway (see
++			// https://github.com/zclconf/go-cty/blob/main/docs/marks.md#sets-with-marked-elements),
++			// so we'll just mark the whole set here rather than trying to mark
++			// individual element attributes and then losing track of which
++			// specific attributes were marked.
++			pvm = append(pvm, cty.PathValueMarks{
++				Path:  blockPath,
++				Marks: cty.NewValueMarks(marks.Sensitive),
++			})
+ 		default:
+ 			panic(fmt.Sprintf("unsupported nesting mode %s", blockS.Nesting))
+ 		}
+@@ -122,7 +133,7 @@ func (o *Object) ValueMarks(val cty.Value, path cty.Path) []cty.PathValueMarks {
+ 				// attributes, so recurse
+ 				pvm = append(pvm, attrS.NestedType.ValueMarks(val.GetAttr(name), attrPath)...)
+ 			}
+-		case NestingList, NestingMap, NestingSet:
++		case NestingList, NestingMap:
+ 			// For nested attribute types which have a non-single nesting mode,
+ 			// we add path value marks for each element of the collection
+ 			for it := val.ElementIterator(); it.Next(); {
+@@ -148,6 +159,17 @@ func (o *Object) ValueMarks(val cty.Value, path cty.Path) []cty.PathValueMarks {
+ 					pvm = append(pvm, attrS.NestedType.ValueMarks(attrV, attrPath)...)
+ 				}
+ 			}
++		case NestingSet:
++			// For sets, any marks on values in nested elements will bubble up
++			// to mark the whole set anyway (see
++			// https://github.com/zclconf/go-cty/blob/main/docs/marks.md#sets-with-marked-elements),
++			// so we'll just mark the whole set here rather than trying to mark
++			// individual element attributes and then losing track of which
++			// specific attributes were marked.
++			pvm = append(pvm, cty.PathValueMarks{
++				Path:  path,
++				Marks: cty.NewValueMarks(marks.Sensitive),
++			})
+ 		default:
+ 			panic(fmt.Sprintf("unsupported nesting mode %s", attrS.NestedType.Nesting))
+ 		}

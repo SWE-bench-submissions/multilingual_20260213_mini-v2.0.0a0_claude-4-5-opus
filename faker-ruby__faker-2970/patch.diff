@@ -1,0 +1,13 @@
+diff --git a/lib/faker/default/internet.rb b/lib/faker/default/internet.rb
+index 688b9f89..7efc88e6 100644
+--- a/lib/faker/default/internet.rb
++++ b/lib/faker/default/internet.rb
+@@ -567,7 +567,7 @@ module Faker
+ 
+         local_part.chars.map do |char|
+           char_range.include?(char) ? char : '#'
+-        end.join
++        end.join.gsub(/\.{2,}/, '.').gsub(/^\.|\.$/, '')
+       end
+ 
+       def construct_email(local_part, domain_name)

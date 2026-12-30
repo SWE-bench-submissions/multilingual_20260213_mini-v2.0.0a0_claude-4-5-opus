@@ -1,0 +1,162 @@
+diff --git a/src/uu/env/env.md b/src/uu/env/env.md
+index fc3341a61..e9e7858fa 100644
+--- a/src/uu/env/env.md
++++ b/src/uu/env/env.md
+@@ -11,3 +11,8 @@ Set each NAME to VALUE in the environment and run COMMAND
+ ## After Help
+ 
+ A mere - implies -i. If no COMMAND, print the resulting environment.
++
++SIG may be a signal name like 'PIPE', or a signal number like '13'.
++Without SIG, all known signals are included. Multiple signals can be
++comma-separated.  Currently --ignore-signal without argument defaults
++to SIGPIPE.
+diff --git a/src/uu/env/src/env.rs b/src/uu/env/src/env.rs
+index 6fad45e5e..ccb07a405 100644
+--- a/src/uu/env/src/env.rs
++++ b/src/uu/env/src/env.rs
+@@ -32,6 +32,7 @@ use std::process::{self};
+ use uucore::display::Quotable;
+ use uucore::error::{ExitCode, UError, UResult, USimpleError, UUsageError};
+ use uucore::line_ending::LineEnding;
++use uucore::signals::signal_by_name_or_value;
+ use uucore::{format_usage, help_about, help_section, help_usage, show_warning};
+ 
+ const ABOUT: &str = help_about!("env.md");
+@@ -49,6 +50,8 @@ struct Options<'a> {
+     sets: Vec<(Cow<'a, OsStr>, Cow<'a, OsStr>)>,
+     program: Vec<&'a OsStr>,
+     argv0: Option<&'a OsStr>,
++    #[cfg(unix)]
++    ignore_signal: Vec<usize>,
+ }
+ 
+ // print name=value env pairs on screen
+@@ -196,6 +199,16 @@ pub fn uu_app() -> Command {
+                 .help("Override the zeroth argument passed to the command being executed. \
+                        Without this option a default value of `command` is used.")
+         )
++        .arg(
++            Arg::new("ignore-signal")
++                .long("ignore-signal")
++                .value_name("SIG")
++                .action(ArgAction::Append)
++                .value_parser(ValueParser::os_string())
++                .num_args(0..=1)
++                .require_equals(true)
++                .help("set handling of SIG signal(s) to do nothing")
++        )
+         .arg(
+             Arg::new("vars")
+                 .action(ArgAction::Append)
+@@ -367,6 +380,9 @@ impl EnvAppData {
+ 
+         apply_specified_env_vars(&opts);
+ 
++        #[cfg(unix)]
++        self.apply_ignore_signals(&opts)?;
++
+         if opts.program.is_empty() {
+             // no program provided, so just dump all env vars to stdout
+             print_env(opts.line_ending);
+@@ -377,6 +393,31 @@ impl EnvAppData {
+         Ok(())
+     }
+ 
++    #[cfg(unix)]
++    fn apply_ignore_signals(&self, opts: &Options<'_>) -> Result<(), Box<dyn UError>> {
++        for &sig_val in &opts.ignore_signal {
++            if sig_val == 0 {
++                // Signal 0 (EXIT) cannot be ignored
++                continue;
++            }
++            // Skip signals that cannot be caught/ignored (SIGKILL=9, SIGSTOP varies by platform)
++            if sig_val == 9 {
++                // SIGKILL cannot be caught or ignored
++                continue;
++            }
++            if let Ok(sig) = Signal::try_from(sig_val as i32) {
++                // SAFETY: We're setting the signal handler to ignore, which is safe.
++                let _ = unsafe {
++                    sigaction(
++                        sig,
++                        &SigAction::new(SigHandler::SigIgn, SaFlags::empty(), SigSet::empty()),
++                    )
++                };
++            }
++        }
++        Ok(())
++    }
++
+     fn run_program(
+         &mut self,
+         opts: &Options<'_>,
+@@ -479,6 +520,49 @@ fn apply_removal_of_all_env_vars(opts: &Options<'_>) {
+     }
+ }
+ 
++#[cfg(unix)]
++fn parse_signal_value(signal_name: &str) -> Result<Vec<usize>, Box<dyn UError>> {
++    let mut signals = Vec::new();
++    for s in signal_name.split(',') {
++        let s = s.trim();
++        if s.is_empty() {
++            continue;
++        }
++        match signal_by_name_or_value(s) {
++            Some(sig) => signals.push(sig),
++            None => {
++                return Err(USimpleError::new(
++                    125,
++                    format!("{}: invalid signal", s.quote()),
++                ));
++            }
++        }
++    }
++    Ok(signals)
++}
++
++#[cfg(unix)]
++fn parse_ignore_signal_args(matches: &clap::ArgMatches) -> Result<Vec<usize>, Box<dyn UError>> {
++    let mut signals = Vec::new();
++    if let Some(values) = matches.get_occurrences::<OsString>("ignore-signal") {
++        for value_set in values {
++            let items: Vec<_> = value_set.collect();
++            if items.is_empty() {
++                // --ignore-signal without value means all known signals
++                // According to GNU coreutils, this defaults to SIGPIPE
++                signals.push(signal_by_name_or_value("PIPE").unwrap());
++            } else {
++                for val in items {
++                    let val_str = val.to_string_lossy();
++                    let parsed = parse_signal_value(&val_str)?;
++                    signals.extend(parsed);
++                }
++            }
++        }
++    }
++    Ok(signals)
++}
++
+ fn make_options(matches: &clap::ArgMatches) -> UResult<Options<'_>> {
+     let ignore_env = matches.get_flag("ignore-environment");
+     let line_ending = LineEnding::from_zero_flag(matches.get_flag("null"));
+@@ -493,6 +577,9 @@ fn make_options(matches: &clap::ArgMatches) -> UResult<Options<'_>> {
+     };
+     let argv0 = matches.get_one::<OsString>("argv0").map(|s| s.as_os_str());
+ 
++    #[cfg(unix)]
++    let ignore_signal = parse_ignore_signal_args(matches)?;
++
+     let mut opts = Options {
+         ignore_env,
+         line_ending,
+@@ -502,6 +589,8 @@ fn make_options(matches: &clap::ArgMatches) -> UResult<Options<'_>> {
+         sets: vec![],
+         program: vec![],
+         argv0,
++        #[cfg(unix)]
++        ignore_signal,
+     };
+ 
+     let mut begin_prog_opts = false;

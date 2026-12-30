@@ -1,0 +1,31 @@
+diff --git a/lib/rubocop/cop/lint/safe_navigation_chain.rb b/lib/rubocop/cop/lint/safe_navigation_chain.rb
+index e9ad7ad2c..7710ef50b 100644
+--- a/lib/rubocop/cop/lint/safe_navigation_chain.rb
++++ b/lib/rubocop/cop/lint/safe_navigation_chain.rb
+@@ -97,12 +97,26 @@ module RuboCop
+         end
+ 
+         def require_parentheses?(send_node)
++          return true if require_parentheses_for_context?(send_node)
++
+           return false unless send_node.comparison_method?
+           return false unless (node = send_node.parent)
+ 
+           (node.respond_to?(:logical_operator?) && node.logical_operator?) ||
+             (node.respond_to?(:comparison_method?) && node.comparison_method?)
+         end
++
++        # Determines whether parentheses are required based on the context
++        # where the send_node appears. When an operator method with arguments
++        # (like `- 1`) is corrected to `&. - 1`, it can cause a syntax error
++        # if it appears inside an array literal, hash literal, or as a keyword
++        # argument value.
++        def require_parentheses_for_context?(send_node)
++          return false unless send_node.arguments? && send_node.operator_method?
++
++          parent = send_node.parent
++          parent&.pair_type? || parent&.array_type? || parent&.hash_type?
++        end
+       end
+     end
+   end

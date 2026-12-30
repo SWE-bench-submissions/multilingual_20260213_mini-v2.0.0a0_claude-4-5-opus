@@ -1,0 +1,108 @@
+diff --git a/src/Illuminate/View/Compilers/BladeCompiler.php b/src/Illuminate/View/Compilers/BladeCompiler.php
+index a7bb59e2bc..77c7db691a 100644
+--- a/src/Illuminate/View/Compilers/BladeCompiler.php
++++ b/src/Illuminate/View/Compilers/BladeCompiler.php
+@@ -391,7 +391,9 @@ protected function storeUncompiledBlocks($value)
+     protected function storeVerbatimBlocks($value)
+     {
+         return preg_replace_callback('/(?<!@)@verbatim(.*?)@endverbatim/s', function ($matches) {
+-            return $this->storeRawBlock($matches[1]);
++            return $this->getVerbatimPlaceholder(
++                array_push($this->rawBlocks, $matches[1]) - 1
++            );
+         }, $value);
+     }
+ 
+@@ -450,6 +452,10 @@ protected function restoreRawContent($result)
+             return $this->rawBlocks[$matches[1]];
+         }, $result);
+ 
++        $result = preg_replace_callback('/'.$this->getVerbatimPlaceholder('(\d+)').'/', function ($matches) {
++            return $this->rawBlocks[$matches[1]];
++        }, $result);
++
+         $this->rawBlocks = [];
+ 
+         return $result;
+@@ -466,6 +472,17 @@ protected function getRawPlaceholder($replace)
+         return str_replace('#', $replace, '@__raw_block_#__@');
+     }
+ 
++    /**
++     * Get a placeholder to temporarily mark the position of verbatim blocks.
++     *
++     * @param  int|string  $replace
++     * @return string
++     */
++    protected function getVerbatimPlaceholder($replace)
++    {
++        return str_replace('#', $replace, '@__verbatim_block_#__@');
++    }
++
+     /**
+      * Add the stored footers onto the given content.
+      *
+diff --git a/src/Illuminate/View/Compilers/Concerns/CompilesEchos.php b/src/Illuminate/View/Compilers/Concerns/CompilesEchos.php
+index 911abd220d..7eb7f9d9a0 100644
+--- a/src/Illuminate/View/Compilers/Concerns/CompilesEchos.php
++++ b/src/Illuminate/View/Compilers/Concerns/CompilesEchos.php
+@@ -67,14 +67,16 @@ protected function getEchoMethods()
+      */
+     protected function compileRawEchos($value)
+     {
+-        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?/s', $this->rawTags[0], $this->rawTags[1]);
++        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?(@__verbatim_block_\d+__@)?/s', $this->rawTags[0], $this->rawTags[1]);
+ 
+         $callback = function ($matches) {
+-            $whitespace = empty($matches[3]) ? '' : $matches[3].$matches[3];
++            // Don't double the whitespace if followed by a verbatim block placeholder
++            $whitespace = empty($matches[3]) ? '' : (empty($matches[4]) ? $matches[3].$matches[3] : $matches[3]);
++            $verbatimBlock = $matches[4] ?? '';
+ 
+             return $matches[1]
+                 ? substr($matches[0], 1)
+-                : "<?php echo {$this->wrapInEchoHandler($matches[2])}; ?>{$whitespace}";
++                : "<?php echo {$this->wrapInEchoHandler($matches[2])}; ?>{$whitespace}{$verbatimBlock}";
+         };
+ 
+         return preg_replace_callback($pattern, $callback, $value);
+@@ -88,14 +90,16 @@ protected function compileRawEchos($value)
+      */
+     protected function compileRegularEchos($value)
+     {
+-        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?/s', $this->contentTags[0], $this->contentTags[1]);
++        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?(@__verbatim_block_\d+__@)?/s', $this->contentTags[0], $this->contentTags[1]);
+ 
+         $callback = function ($matches) {
+-            $whitespace = empty($matches[3]) ? '' : $matches[3].$matches[3];
++            // Don't double the whitespace if followed by a verbatim block placeholder
++            $whitespace = empty($matches[3]) ? '' : (empty($matches[4]) ? $matches[3].$matches[3] : $matches[3]);
++            $verbatimBlock = $matches[4] ?? '';
+ 
+             $wrapped = sprintf($this->echoFormat, $this->wrapInEchoHandler($matches[2]));
+ 
+-            return $matches[1] ? substr($matches[0], 1) : "<?php echo {$wrapped}; ?>{$whitespace}";
++            return $matches[1] ? substr($matches[0], 1) : "<?php echo {$wrapped}; ?>{$whitespace}{$verbatimBlock}";
+         };
+ 
+         return preg_replace_callback($pattern, $callback, $value);
+@@ -109,14 +113,16 @@ protected function compileRegularEchos($value)
+      */
+     protected function compileEscapedEchos($value)
+     {
+-        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?/s', $this->escapedTags[0], $this->escapedTags[1]);
++        $pattern = sprintf('/(@)?%s\s*(.+?)\s*%s(\r?\n)?(@__verbatim_block_\d+__@)?/s', $this->escapedTags[0], $this->escapedTags[1]);
+ 
+         $callback = function ($matches) {
+-            $whitespace = empty($matches[3]) ? '' : $matches[3].$matches[3];
++            // Don't double the whitespace if followed by a verbatim block placeholder
++            $whitespace = empty($matches[3]) ? '' : (empty($matches[4]) ? $matches[3].$matches[3] : $matches[3]);
++            $verbatimBlock = $matches[4] ?? '';
+ 
+             return $matches[1]
+                 ? $matches[0]
+-                : "<?php echo e({$this->wrapInEchoHandler($matches[2])}); ?>{$whitespace}";
++                : "<?php echo e({$this->wrapInEchoHandler($matches[2])}); ?>{$whitespace}{$verbatimBlock}";
+         };
+ 
+         return preg_replace_callback($pattern, $callback, $value);

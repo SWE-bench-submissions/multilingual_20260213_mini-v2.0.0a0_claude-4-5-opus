@@ -1,0 +1,35 @@
++ cd /testbed
++ git config --global --add safe.directory /testbed
++ cd /testbed
++ git checkout 8ced42ce86edf5a5c73e009cfd093e6c3fcc7e2d test/plugin_helper/test_retry_state.rb
+Updated 0 paths from 6817a4c6
++ git apply --verbose --reject -
+Checking patch test/plugin_helper/test_retry_state.rb...
+Applied patch test/plugin_helper/test_retry_state.rb cleanly.
+>>>>> Start Test Output
++ echo '>>>>> Start Test Output'
++ bundle exec ruby test/plugin_helper/test_retry_state.rb -v -n '/exponential backoff/'
+/testbed/lib/fluent/compat/parser.rb:28: warning: csv was loaded from the standard library, but will no longer be part of the default gems starting from Ruby 3.4.0.
+You can add csv to your Gemfile or gemspec to silence this warning.
+Loaded suite test/plugin_helper/test_retry_state
+Started
+RetryStateHelperTest: 
+  test: exponential backoff forever without randomization:	.: (0.014222)
+  test: exponential backoff retries with secondary:	.: (0.000394)
+  test: exponential backoff retries with secondary and max_steps:	.: (0.000140)
+  test: exponential backoff retries with secondary and specified threshold:	.: (0.000116)
+  test: exponential backoff with max_interval:		.: (0.000357)
+  test: exponential backoff with max_steps:		.: (0.000178)
+  test: exponential backoff with shorter timeout:	.: (0.000205)
+
+Finished in 0.01610403 seconds.
+-------------------------------------------------------------------------------
+7 tests, 1026 assertions, 0 failures, 0 errors, 0 pendings, 0 omissions, 0 notifications
+100% passed
+-------------------------------------------------------------------------------
+434.67 tests/s, 63710.76 assertions/s
++ sync
+>>>>> End Test Output
++ echo '>>>>> End Test Output'
++ git checkout 8ced42ce86edf5a5c73e009cfd093e6c3fcc7e2d test/plugin_helper/test_retry_state.rb
+Updated 1 path from 6817a4c6

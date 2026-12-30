@@ -1,0 +1,65 @@
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index e3ee01d1..97c52eb2 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -2259,6 +2259,51 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         }, $values))->doCascade(true)->invert();
+     }
+ 
++
++    private function cascadeNonCascadableUnits()
++    {
++        $factors = static::getCascadeFactors();
++
++        // Check which units are defined in cascade factors as target units
++        $hasYears = isset($factors['years']) || isset($factors['year']);
++        $hasMonths = isset($factors['months']) || isset($factors['month']);
++        $hasWeeks = isset($factors['weeks']) || isset($factors['week']);
++        $hasDays = isset($factors['dayz']) || isset($factors['days']) || isset($factors['day']);
++        $hasHours = isset($factors['hours']) || isset($factors['hour']);
++
++        // Convert years to months if years is not a cascade target but months is
++        if (!$hasYears && $hasMonths && $this->y !== 0) {
++            $this->m += $this->y * Carbon::MONTHS_PER_YEAR;
++            $this->y = 0;
++        }
++
++        // Convert months to weeks if months is not a cascade target but weeks is
++        if (!$hasMonths && $hasWeeks && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to days if months is not a cascade target but days is (and weeks isn't)
++        if (!$hasMonths && !$hasWeeks && $hasDays && $this->m !== 0) {
++            $this->d += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK;
++            $this->m = 0;
++        }
++
++        // Convert months to hours if none of months/weeks/days but hours is defined
++        if (!$hasMonths && !$hasWeeks && !$hasDays && $hasHours && $this->m !== 0) {
++            $this->h += $this->m * Carbon::WEEKS_PER_MONTH * Carbon::DAYS_PER_WEEK * Carbon::HOURS_PER_DAY;
++            $this->m = 0;
++        }
++
++        // Convert days to hours if days is not a cascade target but hours is
++        if (!$hasDays && $hasHours && $this->d !== 0) {
++            $this->h += $this->d * Carbon::HOURS_PER_DAY;
++            $this->d = 0;
++        }
++
++        return $this;
++    }
++
+     private function doCascade(bool $deep)
+     {
+         $originalData = $this->toArray();
+@@ -2732,7 +2777,7 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+         $this->copyProperties(
+             $next
+                 ->roundUnit($unit, $precision, $function)
+-                ->diffAsCarbonInterval($base)
++                ->diffAsCarbonInterval($base)->cascadeNonCascadableUnits()
+         );
+ 
+         return $this->invert($inverted);

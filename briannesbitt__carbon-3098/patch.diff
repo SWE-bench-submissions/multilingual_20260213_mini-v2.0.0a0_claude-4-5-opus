@@ -1,0 +1,23 @@
+diff --git a/src/Carbon/CarbonInterval.php b/src/Carbon/CarbonInterval.php
+index 68b8ceed..4789e8bc 100644
+--- a/src/Carbon/CarbonInterval.php
++++ b/src/Carbon/CarbonInterval.php
+@@ -518,12 +518,12 @@ class CarbonInterval extends DateInterval implements CarbonConverterInterface
+                     ((float) $this->s) !== $seconds
+                 ) {
+                     $this->add(static::fromString(
+-                        ($years - $this->y).' years '.
+-                        ($months - $this->m).' months '.
+-                        ($totalDays - $this->d).' days '.
+-                        ($hours - $this->h).' hours '.
+-                        ($minutes - $this->i).' minutes '.
+-                        ($seconds - $this->s).' seconds '
++                        sprintf('%.6f', $years - $this->y).' years '.
++                        sprintf('%.6f', $months - $this->m).' months '.
++                        sprintf('%.6f', $totalDays - $this->d).' days '.
++                        sprintf('%.6f', $hours - $this->h).' hours '.
++                        sprintf('%.6f', $minutes - $this->i).' minutes '.
++                        sprintf('%.6f', $seconds - $this->s).' seconds '
+                     ));
+                 }
+             } catch (Throwable $secondException) {

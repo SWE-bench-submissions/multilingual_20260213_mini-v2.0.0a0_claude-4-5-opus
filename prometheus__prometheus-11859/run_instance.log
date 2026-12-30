@@ -1,0 +1,89 @@
+2026-02-04 05:39:33,421 - INFO - Creating container for prometheus__prometheus-11859...
+2026-02-04 05:39:41,740 - INFO - Container for prometheus__prometheus-11859 created: 27a1e80dc23a3e510fe94c3c2331da397921745417a4a179fea79597a145eced
+2026-02-04 05:39:45,454 - INFO - Container for prometheus__prometheus-11859 started: 27a1e80dc23a3e510fe94c3c2331da397921745417a4a179fea79597a145eced
+2026-02-04 05:39:45,454 - INFO - Intermediate patch for prometheus__prometheus-11859 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-11859/patch.diff, now applying to container...
+2026-02-04 05:39:46,195 - INFO - >>>>> Applied Patch:
+Checking patch tsdb/head_wal.go...
+Applied patch tsdb/head_wal.go cleanly.
+
+2026-02-04 05:39:46,871 - INFO - Git diff before:
+diff --git a/tsdb/head_wal.go b/tsdb/head_wal.go
+index f2ef4c1e0..b7bad7eee 100644
+--- a/tsdb/head_wal.go
++++ b/tsdb/head_wal.go
+@@ -1275,6 +1275,16 @@ type ChunkSnapshotStats struct {
+ // LastChunkSnapshot returns the directory name and index of the most recent chunk snapshot.
+ // If dir does not contain any chunk snapshots, ErrNotFound is returned.
+ func LastChunkSnapshot(dir string) (string, int, int, error) {
++	// Get the WAL's last segment index to validate snapshots.
++	// Snapshots with segment index higher than the WAL's last segment are not valid
++	// and should not be considered. This can happen when WAL was truncated and
++	// segment numbers reset, leaving old snapshots with high segment numbers behind.
++	_, walLastSegment, err := wlog.Segments(filepath.Join(dir, "wal"))
++	if err != nil {
++		// If we can't read the WAL directory, we'll accept all snapshots.
++		walLastSegment = -1
++	}
++
+ 	files, err := os.ReadDir(dir)
+ 	if err != nil {
+ 		return "", 0, 0, err
+@@ -1307,6 +1317,13 @@ func LastChunkSnapshot(dir string) (string, int, int, error) {
+ 			continue
+ 		}
+ 
++		// Skip any snapshots that reference a segment higher than what exists
++		// in the WAL. This can happen when the WAL was truncated and old snapshots
++		// remain that reference now-invalid segment numbers.
++		if walLastSegment >= 0 && idx > walLastSegment {
++			continue
++		}
++
+ 		if idx > maxIdx || (idx == maxIdx && offset > maxOffset) {
+ 			maxIdx, maxOffset = idx, offset
+ 			maxFileName = filepath.Join(dir, fi.Name())
+2026-02-04 05:39:46,872 - INFO - Eval script for prometheus__prometheus-11859 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-11859/eval.sh; copying to container...
+2026-02-04 05:41:32,501 - INFO - Test runtime: 105.56 seconds
+2026-02-04 05:41:32,501 - INFO - Test output for prometheus__prometheus-11859 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/prometheus__prometheus-11859/test_output.txt
+2026-02-04 05:41:32,579 - INFO - Git diff after:
+diff --git a/tsdb/head_wal.go b/tsdb/head_wal.go
+index f2ef4c1e0..b7bad7eee 100644
+--- a/tsdb/head_wal.go
++++ b/tsdb/head_wal.go
+@@ -1275,6 +1275,16 @@ type ChunkSnapshotStats struct {
+ // LastChunkSnapshot returns the directory name and index of the most recent chunk snapshot.
+ // If dir does not contain any chunk snapshots, ErrNotFound is returned.
+ func LastChunkSnapshot(dir string) (string, int, int, error) {
++	// Get the WAL's last segment index to validate snapshots.
++	// Snapshots with segment index higher than the WAL's last segment are not valid
++	// and should not be considered. This can happen when WAL was truncated and
++	// segment numbers reset, leaving old snapshots with high segment numbers behind.
++	_, walLastSegment, err := wlog.Segments(filepath.Join(dir, "wal"))
++	if err != nil {
++		// If we can't read the WAL directory, we'll accept all snapshots.
++		walLastSegment = -1
++	}
++
+ 	files, err := os.ReadDir(dir)
+ 	if err != nil {
+ 		return "", 0, 0, err
+@@ -1307,6 +1317,13 @@ func LastChunkSnapshot(dir string) (string, int, int, error) {
+ 			continue
+ 		}
+ 
++		// Skip any snapshots that reference a segment higher than what exists
++		// in the WAL. This can happen when the WAL was truncated and old snapshots
++		// remain that reference now-invalid segment numbers.
++		if walLastSegment >= 0 && idx > walLastSegment {
++			continue
++		}
++
+ 		if idx > maxIdx || (idx == maxIdx && offset > maxOffset) {
+ 			maxIdx, maxOffset = idx, offset
+ 			maxFileName = filepath.Join(dir, fi.Name())
+2026-02-04 05:41:32,579 - INFO - Grading answer for prometheus__prometheus-11859...
+2026-02-04 05:41:32,580 - INFO - report: {'prometheus__prometheus-11859': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['TestSnapshotAheadOfWALError']}, 'PASS_TO_PASS': {'success': ['TestSnapshotError'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for prometheus__prometheus-11859: resolved: False
+2026-02-04 05:41:32,580 - INFO - Attempting to stop container sweb.eval.prometheus__prometheus-11859.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:41:53,481 - INFO - Attempting to remove container sweb.eval.prometheus__prometheus-11859.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:42:00,072 - INFO - Container sweb.eval.prometheus__prometheus-11859.mini-v2-final-claude-4-5-opus removed.

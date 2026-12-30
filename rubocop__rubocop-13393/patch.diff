@@ -1,0 +1,65 @@
+diff --git a/lib/rubocop/cop/style/guard_clause.rb b/lib/rubocop/cop/style/guard_clause.rb
+index 85e1d8223..52b9f3603 100644
+--- a/lib/rubocop/cop/style/guard_clause.rb
++++ b/lib/rubocop/cop/style/guard_clause.rb
+@@ -151,7 +151,7 @@ module RuboCop
+ 
+           guard = nil if and_or_guard_clause?(guard_clause)
+ 
+-          register_offense(node, guard_clause_source(guard_clause), kw, guard)
++          register_offense(node, guard_clause_source(guard_clause), kw, guard, guard_clause)
+         end
+ 
+         private
+@@ -185,10 +185,12 @@ module RuboCop
+           end
+         end
+ 
+-        def register_offense(node, scope_exiting_keyword, conditional_keyword, guard = nil)
++        def register_offense(node, scope_exiting_keyword, conditional_keyword, guard = nil,
++                             guard_clause = nil)
+           condition, = node.node_parts
+           example = [scope_exiting_keyword, conditional_keyword, condition.source].join(' ')
+-          if too_long_for_single_line?(node, example)
++          if too_long_for_single_line?(node, example) ||
++             (guard_clause && unsafe_to_use_modifier_form?(condition, guard_clause))
+             return if trivial?(node)
+ 
+             example = "#{conditional_keyword} #{condition.source}; #{scope_exiting_keyword}; end"
+@@ -299,6 +301,36 @@ module RuboCop
+         def allowed_consecutive_conditionals?
+           cop_config.fetch('AllowConsecutiveConditionals', false)
+         end
++
++        # Returns true if transforming to modifier form would change semantics
++        # because the condition contains a variable assignment that's used in
++        # the guard clause body. In modifier form, the body is evaluated first,
++        # so the assigned variable would not be available.
++        def unsafe_to_use_modifier_form?(condition, guard_clause)
++          assigned_variables = assigned_variables_in_condition(condition)
++          return false if assigned_variables.empty?
++
++          used_variables = variables_used_in_node(guard_clause)
++          assigned_variables.intersect?(used_variables)
++        end
++
++        def assigned_variables_in_condition(condition)
++          assigned_vars = Set.new
++          condition.each_descendant(:lvasgn) do |node|
++            assigned_vars << node.children.first
++          end
++          assigned_vars << condition.children.first if condition.lvasgn_type?
++          assigned_vars
++        end
++
++        def variables_used_in_node(node)
++          used_vars = Set.new
++          node.each_descendant(:lvar) do |lvar_node|
++            used_vars << lvar_node.children.first
++          end
++          used_vars << node.children.first if node.lvar_type?
++          used_vars
++        end
+       end
+     end
+   end

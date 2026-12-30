@@ -1,0 +1,95 @@
+diff --git a/crates/ruff_linter/src/rules/flake8_pie/rules/unnecessary_spread.rs b/crates/ruff_linter/src/rules/flake8_pie/rules/unnecessary_spread.rs
+index 15dd9b883..db7632286 100644
+--- a/crates/ruff_linter/src/rules/flake8_pie/rules/unnecessary_spread.rs
++++ b/crates/ruff_linter/src/rules/flake8_pie/rules/unnecessary_spread.rs
+@@ -70,9 +70,30 @@ fn unnecessary_spread_fix(
+     prev_end: TextSize,
+     locator: &Locator,
+ ) -> Option<Fix> {
+-    // Find the `**` token preceding the spread.
+-    let doublestar = SimpleTokenizer::starts_at(prev_end, locator.contents())
+-        .find(|tok| matches!(tok.kind(), SimpleTokenKind::DoubleStar))?;
++    // Find the `**` token preceding the spread, and count any opening parentheses
++    // that appear between `**` and the opening brace of the dict.
++    let mut paren_count = 0u32;
++    let mut doublestar = None;
++    for tok in SimpleTokenizer::starts_at(prev_end, locator.contents()) {
++        match tok.kind() {
++            SimpleTokenKind::DoubleStar => {
++                doublestar = Some(tok);
++            }
++            SimpleTokenKind::LParen => {
++                // Only count parentheses after the `**`
++                if doublestar.is_some() {
++                    paren_count += 1;
++                }
++            }
++            SimpleTokenKind::LBrace => {
++                // We've reached the opening brace of the dict
++                break;
++            }
++            _ => {}
++        }
++    }
++
++    let doublestar = doublestar?;
+ 
+     if let Some(last) = dict.iter_values().last() {
+         // Ex) `**{a: 1, b: 2}`
+@@ -84,7 +105,23 @@ fn unnecessary_spread_fix(
+                 }
+                 SimpleTokenKind::RBrace => {
+                     edits.push(Edit::range_deletion(tok.range()));
+-                    break;
++                    // After deleting the closing brace, also delete any closing parentheses
++                    // that match the opening parentheses we counted earlier.
++                    if paren_count == 0 {
++                        break;
++                    }
++                }
++                SimpleTokenKind::RParen => {
++                    // Delete closing parentheses that match the opening ones.
++                    if paren_count > 0 {
++                        edits.push(Edit::range_deletion(tok.range()));
++                        paren_count -= 1;
++                        if paren_count == 0 {
++                            break;
++                        }
++                    } else {
++                        break;
++                    }
+                 }
+                 _ => {}
+             }
+@@ -96,10 +133,26 @@ fn unnecessary_spread_fix(
+             edits,
+         ))
+     } else {
+-        // Ex) `**{}`
+-        Some(Fix::safe_edit(Edit::deletion(
+-            doublestar.start(),
+-            dict.end(),
+-        )))
++        // Ex) `**{}` or `**({})`
++        // We need to delete from `**` to the end of the dict, plus any closing parentheses.
++        let mut end = dict.end();
++        if paren_count > 0 {
++            // Find and include the closing parentheses in the deletion
++            for tok in SimpleTokenizer::starts_at(dict.end(), locator.contents()).skip_trivia() {
++                match tok.kind() {
++                    SimpleTokenKind::RParen => {
++                        end = tok.end();
++                        paren_count -= 1;
++                        if paren_count == 0 {
++                            break;
++                        }
++                    }
++                    _ => {
++                        break;
++                    }
++                }
++            }
++        }
++        Some(Fix::safe_edit(Edit::deletion(doublestar.start(), end)))
+     }
+ }

@@ -1,0 +1,123 @@
+2026-02-04 05:38:25,990 - INFO - Creating container for projectlombok__lombok-3479...
+2026-02-04 05:38:29,159 - INFO - Container for projectlombok__lombok-3479 created: 1de634cae5c63aa44c7792f0ae0edf3ed63355d3a8bd811536c9efa98731106c
+2026-02-04 05:38:32,592 - INFO - Container for projectlombok__lombok-3479 started: 1de634cae5c63aa44c7792f0ae0edf3ed63355d3a8bd811536c9efa98731106c
+2026-02-04 05:38:32,593 - INFO - Intermediate patch for projectlombok__lombok-3479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3479/patch.diff, now applying to container...
+2026-02-04 05:38:34,026 - INFO - >>>>> Applied Patch:
+Checking patch src/core/lombok/eclipse/handlers/HandleExtensionMethod.java...
+Checking patch src/core/lombok/javac/handlers/HandleExtensionMethod.java...
+Applied patch src/core/lombok/eclipse/handlers/HandleExtensionMethod.java cleanly.
+Applied patch src/core/lombok/javac/handlers/HandleExtensionMethod.java cleanly.
+
+2026-02-04 05:38:34,254 - INFO - Git diff before:
+diff --git a/buildScripts/tests.ant.xml b/buildScripts/tests.ant.xml
+index 5d8bf11f..49ae2706 100644
+--- a/buildScripts/tests.ant.xml
++++ b/buildScripts/tests.ant.xml
+@@ -295,4 +295,16 @@ This buildfile is part of projectlombok.org. It takes care of compiling and runn
+ 	
+ 	<target name="test" depends="test.javacCurrent, test.eclipse-202212" description="runs the tests against the default JVM, javac, and eclipse" />
+ 	<target name="test.broad" depends="test.javac8, test.javac17, test.javac20, test.eclipse-oxygen, test.eclipse-202212, test.eclipse-202006-jdk8" description="runs the tests against the default JVM, javac, and eclipse" />
++<target name="test.instance" depends="test.compile, test.formatter.compile" description="Runs test cases for the swe-bench instance">
++      <junit printsummary="yes" fork="true" forkmode="once" haltonfailure="no">
++        <formatter classname="lombok.ant.SimpleTestFormatter" usefile="false" unless="tests.quiet" />
++        <classpath location="build/ant" />
++        <classpath refid="cp.test" />
++        <classpath refid="cp.stripe" />
++        <classpath refid="packing.basedirs.path" />
++        <classpath location="build/tests" />
++        <classpath location="build/teststubs" />
++        <test name="lombok.transform.TestWithDelombok" />
++      </junit>
++    </target>
+ </project>
+diff --git a/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java b/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
+index b84018c6..aff32abb 100644
+--- a/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
++++ b/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
+@@ -53,7 +53,7 @@ public class HandleExtensionMethod extends EclipseAnnotationHandler<ExtensionMet
+ 				(ClassFileConstants.AccAnnotation)) != 0;
+ 		
+ 		if (typeDecl == null || notAClass) {
+-			annotationNode.addError("@ExtensionMethod is legal only on classes and enums and interfaces.");
++			annotationNode.addError("@ExtensionMethod is legal only on classes and enums and interfaces and records.");
+ 			return;
+ 		}
+ 		
+diff --git a/src/core/lombok/javac/handlers/HandleExtensionMethod.java b/src/core/lombok/javac/handlers/HandleExtensionMethod.java
+index cb797f9e..5d7e9cef 100644
+--- a/src/core/lombok/javac/handlers/HandleExtensionMethod.java
++++ b/src/core/lombok/javac/handlers/HandleExtensionMethod.java
+@@ -73,10 +73,10 @@ public class HandleExtensionMethod extends JavacAnnotationHandler<ExtensionMetho
+ 		
+ 		deleteAnnotationIfNeccessary(annotationNode, ExtensionMethod.class);
+ 		JavacNode typeNode = annotationNode.up();
+-		boolean isClassOrEnumOrInterface = isClassOrEnumOrInterface(typeNode);
++		boolean isClassOrEnumOrInterfaceOrRecord = isClassOrEnumOrInterface(typeNode) || isRecord(typeNode);
+ 		
+-		if (!isClassOrEnumOrInterface) {
+-			annotationNode.addError("@ExtensionMethod can only be used on a class or an enum or an interface");
++		if (!isClassOrEnumOrInterfaceOrRecord) {
++			annotationNode.addError("@ExtensionMethod can only be used on a class or an enum or an interface or a record");
+ 			return;
+ 		}
+2026-02-04 05:38:34,254 - INFO - Eval script for projectlombok__lombok-3479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3479/eval.sh; copying to container...
+2026-02-04 05:39:38,735 - INFO - Test runtime: 64.43 seconds
+2026-02-04 05:39:38,735 - INFO - Test output for projectlombok__lombok-3479 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/projectlombok__lombok-3479/test_output.txt
+2026-02-04 05:39:38,781 - INFO - Git diff after:
+diff --git a/buildScripts/tests.ant.xml b/buildScripts/tests.ant.xml
+index 5d8bf11f..49ae2706 100644
+--- a/buildScripts/tests.ant.xml
++++ b/buildScripts/tests.ant.xml
+@@ -295,4 +295,16 @@ This buildfile is part of projectlombok.org. It takes care of compiling and runn
+ 	
+ 	<target name="test" depends="test.javacCurrent, test.eclipse-202212" description="runs the tests against the default JVM, javac, and eclipse" />
+ 	<target name="test.broad" depends="test.javac8, test.javac17, test.javac20, test.eclipse-oxygen, test.eclipse-202212, test.eclipse-202006-jdk8" description="runs the tests against the default JVM, javac, and eclipse" />
++<target name="test.instance" depends="test.compile, test.formatter.compile" description="Runs test cases for the swe-bench instance">
++      <junit printsummary="yes" fork="true" forkmode="once" haltonfailure="no">
++        <formatter classname="lombok.ant.SimpleTestFormatter" usefile="false" unless="tests.quiet" />
++        <classpath location="build/ant" />
++        <classpath refid="cp.test" />
++        <classpath refid="cp.stripe" />
++        <classpath refid="packing.basedirs.path" />
++        <classpath location="build/tests" />
++        <classpath location="build/teststubs" />
++        <test name="lombok.transform.TestWithDelombok" />
++      </junit>
++    </target>
+ </project>
+diff --git a/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java b/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
+index b84018c6..aff32abb 100644
+--- a/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
++++ b/src/core/lombok/eclipse/handlers/HandleExtensionMethod.java
+@@ -53,7 +53,7 @@ public class HandleExtensionMethod extends EclipseAnnotationHandler<ExtensionMet
+ 				(ClassFileConstants.AccAnnotation)) != 0;
+ 		
+ 		if (typeDecl == null || notAClass) {
+-			annotationNode.addError("@ExtensionMethod is legal only on classes and enums and interfaces.");
++			annotationNode.addError("@ExtensionMethod is legal only on classes and enums and interfaces and records.");
+ 			return;
+ 		}
+ 		
+diff --git a/src/core/lombok/javac/handlers/HandleExtensionMethod.java b/src/core/lombok/javac/handlers/HandleExtensionMethod.java
+index cb797f9e..5d7e9cef 100644
+--- a/src/core/lombok/javac/handlers/HandleExtensionMethod.java
++++ b/src/core/lombok/javac/handlers/HandleExtensionMethod.java
+@@ -73,10 +73,10 @@ public class HandleExtensionMethod extends JavacAnnotationHandler<ExtensionMetho
+ 		
+ 		deleteAnnotationIfNeccessary(annotationNode, ExtensionMethod.class);
+ 		JavacNode typeNode = annotationNode.up();
+-		boolean isClassOrEnumOrInterface = isClassOrEnumOrInterface(typeNode);
++		boolean isClassOrEnumOrInterfaceOrRecord = isClassOrEnumOrInterface(typeNode) || isRecord(typeNode);
+ 		
+-		if (!isClassOrEnumOrInterface) {
+-			annotationNode.addError("@ExtensionMethod can only be used on a class or an enum or an interface");
++		if (!isClassOrEnumOrInterfaceOrRecord) {
++			annotationNode.addError("@ExtensionMethod can only be used on a class or an enum or an interface or a record");
+ 			return;
+ 		}
+2026-02-04 05:39:38,781 - INFO - Grading answer for projectlombok__lombok-3479...
+2026-02-04 05:39:38,782 - INFO - report: {'projectlombok__lombok-3479': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['javac-ExtensionMethodOnRecord.java(lombok.transform.TestWithDelombok)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['javac-ExtensionMethodPlain.java(lombok.transform.TestWithDelombok)', 'javac-ExtensionMethodGeneric.java(lombok.transform.TestWithDelombok)'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for projectlombok__lombok-3479: resolved: True
+2026-02-04 05:39:38,783 - INFO - Attempting to stop container sweb.eval.projectlombok__lombok-3479.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:39:59,078 - INFO - Attempting to remove container sweb.eval.projectlombok__lombok-3479.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:40:02,244 - INFO - Container sweb.eval.projectlombok__lombok-3479.mini-v2-final-claude-4-5-opus removed.

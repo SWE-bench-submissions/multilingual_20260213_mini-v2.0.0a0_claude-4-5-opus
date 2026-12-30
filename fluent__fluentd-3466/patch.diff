@@ -1,0 +1,34 @@
+diff --git a/lib/fluent/plugin/in_tail/position_file.rb b/lib/fluent/plugin/in_tail/position_file.rb
+index d00ecd31..09d2a69f 100644
+--- a/lib/fluent/plugin/in_tail/position_file.rb
++++ b/lib/fluent/plugin/in_tail/position_file.rb
+@@ -37,19 +37,23 @@ module Fluent::Plugin
+       end
+ 
+       def [](target_info)
+-        if m = @map[@follow_inodes ? target_info.ino : target_info.path]
++        key = @follow_inodes ? target_info.ino : target_info.path
++
++        # First check without lock (fast path)
++        if m = @map[key]
+           return m
+         end
+ 
+         @file_mutex.synchronize {
++          # Double check inside lock to prevent race condition
++          if m = @map[key]
++            return m
++          end
++
+           @file.seek(0, IO::SEEK_END)
+           seek = @file.pos + target_info.path.bytesize + 1
+           @file.write "#{target_info.path}\t0000000000000000\t0000000000000000\n"
+-          if @follow_inodes
+-            @map[target_info.ino] = FilePositionEntry.new(@file, @file_mutex, seek, 0, 0)
+-          else
+-            @map[target_info.path] = FilePositionEntry.new(@file, @file_mutex, seek, 0, 0)
+-          end
++          @map[key] = FilePositionEntry.new(@file, @file_mutex, seek, 0, 0)
+         }
+       end
+ 

@@ -1,0 +1,85 @@
+2026-02-04 05:29:55,254 - INFO - Creating container for google__gson-2311...
+2026-02-04 05:30:17,115 - INFO - Container for google__gson-2311 created: 10df3f36f6022a2159b240e9bca364da2d52b40854d9c51de10fd721e12da0e4
+2026-02-04 05:30:24,370 - INFO - Container for google__gson-2311 started: 10df3f36f6022a2159b240e9bca364da2d52b40854d9c51de10fd721e12da0e4
+2026-02-04 05:30:24,370 - INFO - Intermediate patch for google__gson-2311 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2311/patch.diff, now applying to container...
+2026-02-04 05:30:24,764 - INFO - >>>>> Applied Patch:
+Checking patch gson/src/main/java/com/google/gson/JsonPrimitive.java...
+Applied patch gson/src/main/java/com/google/gson/JsonPrimitive.java cleanly.
+
+2026-02-04 05:30:26,271 - INFO - Git diff before:
+diff --git a/gson/src/main/java/com/google/gson/JsonPrimitive.java b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+index 66dacfe5..84f9a2d1 100644
+--- a/gson/src/main/java/com/google/gson/JsonPrimitive.java
++++ b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+@@ -254,7 +254,12 @@ public final class JsonPrimitive extends JsonElement {
+     }
+     // Using recommended hashing algorithm from Effective Java for longs and doubles
+     if (isIntegral(this)) {
+-      long value = getAsNumber().longValue();
++      Number number = getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger.hashCode() instead
++      if (number instanceof BigInteger) {
++        return number.hashCode();
++      }
++      long value = number.longValue();
+       return (int) (value ^ (value >>> 32));
+     }
+     if (value instanceof Number) {
+@@ -282,7 +287,13 @@ public final class JsonPrimitive extends JsonElement {
+       return other.value == null;
+     }
+     if (isIntegral(this) && isIntegral(other)) {
+-      return getAsNumber().longValue() == other.getAsNumber().longValue();
++      Number thisNumber = getAsNumber();
++      Number otherNumber = other.getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger comparison
++      if (thisNumber instanceof BigInteger || otherNumber instanceof BigInteger) {
++        return getAsBigInteger().equals(other.getAsBigInteger());
++      }
++      return thisNumber.longValue() == otherNumber.longValue();
+     }
+     if (value instanceof Number && other.value instanceof Number) {
+       double a = getAsNumber().doubleValue();
+2026-02-04 05:30:26,271 - INFO - Eval script for google__gson-2311 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2311/eval.sh; copying to container...
+2026-02-04 05:32:55,405 - INFO - Test runtime: 149.09 seconds
+2026-02-04 05:32:55,406 - INFO - Test output for google__gson-2311 written to logs/run_evaluation/mini-v2-final-claude-4-5-opus/anthropic__claude-opus-4-5-20251101/google__gson-2311/test_output.txt
+2026-02-04 05:32:55,451 - INFO - Git diff after:
+diff --git a/gson/src/main/java/com/google/gson/JsonPrimitive.java b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+index 66dacfe5..84f9a2d1 100644
+--- a/gson/src/main/java/com/google/gson/JsonPrimitive.java
++++ b/gson/src/main/java/com/google/gson/JsonPrimitive.java
+@@ -254,7 +254,12 @@ public final class JsonPrimitive extends JsonElement {
+     }
+     // Using recommended hashing algorithm from Effective Java for longs and doubles
+     if (isIntegral(this)) {
+-      long value = getAsNumber().longValue();
++      Number number = getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger.hashCode() instead
++      if (number instanceof BigInteger) {
++        return number.hashCode();
++      }
++      long value = number.longValue();
+       return (int) (value ^ (value >>> 32));
+     }
+     if (value instanceof Number) {
+@@ -282,7 +287,13 @@ public final class JsonPrimitive extends JsonElement {
+       return other.value == null;
+     }
+     if (isIntegral(this) && isIntegral(other)) {
+-      return getAsNumber().longValue() == other.getAsNumber().longValue();
++      Number thisNumber = getAsNumber();
++      Number otherNumber = other.getAsNumber();
++      // BigInteger.longValue() returns only the lower 64 bits; use BigInteger comparison
++      if (thisNumber instanceof BigInteger || otherNumber instanceof BigInteger) {
++        return getAsBigInteger().equals(other.getAsBigInteger());
++      }
++      return thisNumber.longValue() == otherNumber.longValue();
+     }
+     if (value instanceof Number && other.value instanceof Number) {
+       double a = getAsNumber().doubleValue();
+2026-02-04 05:32:55,451 - INFO - Grading answer for google__gson-2311...
+2026-02-04 05:32:55,452 - INFO - report: {'google__gson-2311': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['com.google.gson.JsonPrimitiveTest#testEqualsIntegerAndBigInteger'], 'failure': []}, 'PASS_TO_PASS': {'success': ['com.google.gson.JsonPrimitiveTest#testLongEqualsBigInteger', 'com.google.gson.JsonPrimitiveTest#testEqualsAcrossTypes'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for google__gson-2311: resolved: True
+2026-02-04 05:32:55,452 - INFO - Attempting to stop container sweb.eval.google__gson-2311.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:33:13,016 - INFO - Attempting to remove container sweb.eval.google__gson-2311.mini-v2-final-claude-4-5-opus...
+2026-02-04 05:33:15,300 - INFO - Container sweb.eval.google__gson-2311.mini-v2-final-claude-4-5-opus removed.
